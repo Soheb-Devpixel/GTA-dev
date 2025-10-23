@@ -1,3 +1,4 @@
+// ...existing code...
 import SearchBar from "@/components/ui/SearchBar";
 import Tabs from "@/components/ui/Tabs";
 import MyImpact from "@/donation/MyImpact";
@@ -6,9 +7,21 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Explore from "./Explore"; // ✅ import your Explore component
 import { horizontalScale, verticalScale } from "../theme/Metrics";
+import FilterButton from "@/components/ui/FilterButton";
+import FilterModal from "@/components/ui/FilterModal";
+
+// ...existing code...
 
 export default function Index() {
   const [selectedTab, setSelectedTab] = useState(0);
+  const [showFilter, setShowFilter] = useState(false);
+  const [modalKey, setModalKey] = useState(0);
+
+
+   const openFilters = () => {
+    setModalKey((k) => k + 1);
+    setShowFilter(true);
+  };
 
   return (
     <View style={styles.container}>
@@ -24,9 +37,25 @@ export default function Index() {
         />
       </View>
 
-      <View style={styles.searchBar}>
-        <SearchBar />
+      {/* search + filter */}
+      <View style={styles.searchRow}>
+        <View style={styles.searchBar}>
+          <SearchBar />
+        </View>
+        <FilterButton onPress={openFilters} />
       </View>
+
+       {/* filter modal (reusable) */}
+      <FilterModal
+        key={modalKey}
+        visible={showFilter}
+        onClose={() => setShowFilter(false)}
+        onApply={(filters) => {
+          console.log("applied filters:", filters);
+          setShowFilter(false);
+          // TODO: pass filters to list / backend
+        }}
+      />
 
       {/* ✅ Render content based on tab */}
       {selectedTab === 0 && <Explore />}
@@ -47,9 +76,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-evenly",
   },
-  searchBar: {
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
     marginHorizontal: horizontalScale(16),
     marginBottom: verticalScale(10),
+  },
+  searchBar: {
+    flex: 1,
   },
   placeholder: {
     flex: 1,
