@@ -1,0 +1,164 @@
+import React from "react";
+import { View, Text, Image, StyleSheet, TouchableOpacity, ImageSourcePropType } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+
+export type Post = {
+  id: string | number;
+  authorName: string;
+  timeAgo: string;
+  text: string;
+  thumbnail?: ImageSourcePropType;
+  likes: number;
+  comments: number;
+};
+
+type TrendingPostProps = {
+  post: Post;
+  onPress?: (post: Post) => void;
+};
+
+export default function TrendingPost({ post, onPress }: TrendingPostProps) {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={() => onPress?.(post)}
+      style={styles.postCard}
+    >
+      {/* Top Row */}
+      <View style={styles.metaRow}>
+        <View style={styles.metaLeft}>
+          <View style={styles.avatar}>
+            <MaterialIcons name="person" size={18} color="#fff" />
+          </View>
+          <Text style={styles.author} numberOfLines={1}>
+            {post.authorName}
+          </Text>
+        </View>
+        <Text style={styles.time}>{post.timeAgo}</Text>
+      </View>
+
+      {/* Body Row - text, actions, thumbnail */}
+      <View style={styles.bodyRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.postText}>{post.text}</Text>
+
+          <View style={styles.actionsRow}>
+            <View style={styles.actionGroup}>
+              <Text style={styles.likes}>{post.likes}</Text>
+              <MaterialIcons
+                name="favorite-border"
+                size={16}
+                color="#E53935"
+              />
+            </View>
+            <View style={styles.actionGroup}>
+              <Text style={styles.comments}>{post.comments}</Text>
+              <MaterialIcons
+                name="chat-bubble-outline"
+                size={16}
+                color="#F2C200"
+              />
+            </View>
+          </View>
+        </View>
+
+        {post.thumbnail && (
+          <Image
+            source={post.thumbnail}
+            style={styles.thumb}
+            resizeMode="cover"
+          />
+        )}
+      </View>
+
+      {/* Divider */}
+      <View style={styles.divider} />
+    </TouchableOpacity>
+  );
+}
+
+const AVATAR_SIZE = moderateScale(28);
+const THUMB = {
+  w: horizontalScale(80),
+  h: verticalScale(72),
+};
+
+const styles = StyleSheet.create({
+  postCard: { paddingTop: verticalScale(10) },
+
+  metaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  metaLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: horizontalScale(8),
+    flexShrink: 1,
+  },
+  avatar: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    backgroundColor: "#6C8EF5",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  author: {
+    fontSize: moderateScale(14),
+    fontWeight: "700",
+    color: "#1C1C1E",
+    maxWidth: "75%",
+  },
+  time: {
+    fontSize: moderateScale(12),
+    color: "#8E8E93",
+  },
+
+  bodyRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginTop: verticalScale(8),
+    gap: horizontalScale(12),
+  },
+  postText: {
+    fontSize: moderateScale(16),
+    lineHeight: moderateScale(21),
+    color: "#1C1C1E",
+  },
+  thumb: {
+    width: THUMB.w,
+    height: THUMB.h,
+    borderRadius: moderateScale(8),
+  },
+
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: horizontalScale(16),
+    marginTop: verticalScale(10),
+  },
+  actionGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: horizontalScale(4),
+  },
+  likes: {
+    color: "#E53935",
+    fontSize: moderateScale(13),
+    fontWeight: "700",
+  },
+  comments: {
+    color: "#F2C200",
+    fontSize: moderateScale(13),
+    fontWeight: "700",
+  },
+
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#E5E5EA",
+    marginTop: verticalScale(8),
+  },
+});

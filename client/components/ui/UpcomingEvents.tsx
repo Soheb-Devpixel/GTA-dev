@@ -1,0 +1,108 @@
+import React, { useState } from "react";
+import { View, Text, ScrollView, StyleSheet, Dimensions } from "react-native";
+import ScrollDots from "./ScrollDots";
+import EventImageCard from "./EventImageCard";
+import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
+
+const { width } = Dimensions.get("window");
+
+type EventType = {
+  id: number;
+  image: any;
+  title: string;
+  venue: string;
+  location: string;
+  date: string;
+  isRegistered: boolean;
+  isSaved: boolean;
+  attendees: number;
+};
+
+type UpcomingEventsProps = {
+  events: EventType[];
+  visible?: boolean;
+};
+
+export default function UpcomingEvents({ events, visible = true }: UpcomingEventsProps) {
+  const [currentDot, setCurrentDot] = useState(0);
+  const [eventData, setEventData] = useState(events);
+
+  if (!visible || !eventData.length) return null;
+
+  const handleScrollEnd = (e: any) => {
+    const offsetX = e.nativeEvent.contentOffset.x;
+    const pageIndex = Math.round(offsetX / width);
+    setCurrentDot(pageIndex);
+  };
+
+  const toggleBookmark = (id: number) => {
+    setEventData(prev =>
+      prev.map(event =>
+        event.id === id
+          ? { ...event, isSaved: !event.isSaved, isRegistered: event.isRegistered }
+          : event
+      )
+    );
+  };
+
+  return (
+    <View>
+      {/* Header */}
+      <View style={styles.sectionHeader}>
+        <Text style={styles.title}>Upcoming Events</Text>
+        <Text style={styles.subtitle}>Checkout the upcoming events</Text>
+      </View>
+
+      {/* Scrollable Events */}
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        style={{ padding: 0, margin: 0, maxHeight: verticalScale(309) }}
+        onMomentumScrollEnd={handleScrollEnd}
+      >
+        {eventData.map((event) => (
+          <View
+            key={event.id}
+            style={{
+              width,
+              paddingHorizontal: horizontalScale(12),
+              paddingTop: verticalScale(12),
+              paddingBottom: verticalScale(8)
+            }}
+          >
+            <EventImageCard
+              event={event}
+              onBookmarkToggle={toggleBookmark}
+            />
+          </View>
+        ))}
+      </ScrollView>
+      <ScrollDots totalDots={eventData.length} currentDot={currentDot + 1} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sectionHeader: {
+    paddingLeft: horizontalScale(16),
+    paddingTop: verticalScale(16),
+    paddingBottom: verticalScale(4),
+  },
+  title: {
+    fontSize: moderateScale(18),
+    fontWeight: "800",
+    color: "#434343",
+    lineHeight: moderateScale(22),
+    letterSpacing: 0.2,
+    textAlign: "left",
+  },
+  subtitle: {
+    fontSize: moderateScale(14),
+    color: "#8E8E8E",
+    paddingTop: verticalScale(4),
+    lineHeight: moderateScale(18),
+    letterSpacing: 0.2,
+    textAlign: "left",
+  },
+});

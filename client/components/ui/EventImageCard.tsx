@@ -1,65 +1,77 @@
-import { Feather, MaterialIcons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View, Dimensions } from "react-native";
+import { Image } from "expo-image";
+import { MaterialIcons } from "@expo/vector-icons";
 import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
 
-interface EventImageCardProps {
-  image: string;
+const { width } = Dimensions.get("window");
+
+type EventType = {
+  id: number;
+  image: any;
   title: string;
   venue: string;
   location: string;
   date: string;
-  isBookmarked?: boolean;
-  onBookmarkToggle?: () => void;
-  onShare?: () => void;
+  isRegistered: boolean;
+  isSaved: boolean;
+  attendees: number;
+};
+
+interface EventImageCardProps {
+  event: EventType;
+  onBookmarkToggle?: (id: number) => void;
 }
 
-export default function EventImageCard({
-  image,
-  title,
-  venue,
-  location,
-  date,
-  isBookmarked = false,
-  onBookmarkToggle,
-  onShare,
-}: EventImageCardProps) {
+export default function EventImageCard({ event, onBookmarkToggle }: EventImageCardProps) {
+  const { id, image, title, venue, location, date, isRegistered, isSaved, attendees } = event;
+
   return (
     <View style={styles.card}>
-      {/* Image + Actions */}
+      {/* IMAGE SECTION */}
       <View style={styles.imageWrapper}>
-        <Image source={image} style={styles.image} resizeMode="cover" />
-        <View style={styles.actions}>
-          <TouchableOpacity onPress={onShare} style={styles.iconBtn}>
-            <Feather name="share" size={moderateScale(18)} color="#000" />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onBookmarkToggle} style={styles.iconBtn}>
-            <MaterialIcons
-              name={isBookmarked ? "favorite" : "favorite-border"}
-              size={moderateScale(20)}
-              color={isBookmarked ? "#EA2934" : "#000"}
-            />
+        <Image source={image} style={styles.image} />
+
+        {/* Top badges */}
+        <View style={styles.badgeContainer}>
+          {/* Attendees */}
+          <View style={styles.attendeeBadge}>
+            <MaterialIcons name="groups" size={moderateScale(24)} color="#000" />
+            <Text style={styles.attendeeText}>{attendees}</Text>
+          </View>
+
+          {/* Right badge */}
+          <TouchableOpacity
+            onPress={() => onBookmarkToggle && onBookmarkToggle(id)}
+            style={styles.iconBtn}
+          >
+            {isRegistered ? (
+              <MaterialIcons name="check-circle" size={moderateScale(24)} color="#EA2934" />
+            ) : isSaved ? (
+              <MaterialIcons name="bookmark" size={moderateScale(24)} color="#EA2934" />
+            ) : (
+              <MaterialIcons name="bookmark-border" size={moderateScale(24)} color="#000" />
+            )}
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Info */}
+      {/* INFO SECTION */}
       <View style={styles.info}>
         <Text style={styles.title}>{title}</Text>
 
+        {/* Date */}
         <View style={styles.row}>
-          <MaterialIcons name="location-on" size={moderateScale(16)} color="#434343" />
-          <Text style={styles.venue}>{venue}</Text>
+          <MaterialIcons name="calendar-today" size={moderateScale(16)} color="#000" />
+          <Text style={styles.date}>{date}</Text>
         </View>
 
-        <View style={styles.rowBetween}>
-          <Text style={styles.location}>{location}</Text>
-
-          <View style={styles.dateBadge}>
-            <MaterialIcons name="calendar-today" size={moderateScale(14)} color="#434343" />
-            <Text style={styles.date}>{date}</Text>
-          </View>
+        {/* Venue */}
+        <View style={styles.row}>
+          <MaterialIcons name="location-on" size={moderateScale(16)} color="#000" />
+          <Text style={styles.venue}>
+            {venue}, {location}
+          </Text>
         </View>
       </View>
     </View>
@@ -68,14 +80,14 @@ export default function EventImageCard({
 
 const styles = StyleSheet.create({
   card: {
+    width: width - horizontalScale(24), // responsive width
     backgroundColor: "#FFF",
     borderRadius: moderateScale(12),
-    // marginBottom: 16,
     shadowColor: "#000",
     shadowOpacity: 0.1,
-    shadowRadius: moderateScale(4),
-    shadowOffset: { width: 0, height: verticalScale(2) },
-    elevation: 3,
+    shadowRadius: moderateScale(6),
+    shadowOffset: { width: 0, height: verticalScale(3) },
+    elevation: 4,
     overflow: "hidden",
   },
   imageWrapper: {
@@ -84,59 +96,65 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: verticalScale(160),
+    backgroundColor: "#F8EDEE",
   },
-  actions: {
+  badgeContainer: {
     position: "absolute",
     top: verticalScale(8),
+    left: horizontalScale(8),
     right: horizontalScale(8),
     flexDirection: "row",
-    gap: horizontalScale(8),
+    justifyContent: "space-between",
+  },
+  attendeeBadge: {
+    flexDirection: "row",
+    backgroundColor: "#FFF",
+    borderRadius: moderateScale(8),
+    paddingHorizontal: horizontalScale(8),
+    paddingVertical: verticalScale(4),
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  attendeeText: {
+    fontSize: moderateScale(14),
+    color: "#000",
+    fontWeight: "600",
+    marginLeft: horizontalScale(4),
   },
   iconBtn: {
     backgroundColor: "#FFF",
-    borderRadius: moderateScale(16),
+    borderRadius: moderateScale(8),
     padding: moderateScale(4),
-    marginLeft: horizontalScale(6),
+    shadowColor: "#000",
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
   },
   info: {
     padding: moderateScale(12),
+    flexDirection: "column",
+    gap: verticalScale(6),
   },
   title: {
-    fontSize: moderateScale(16),
+    fontSize: moderateScale(20),
     fontWeight: "700",
-    marginBottom: verticalScale(6),
-    color: "#1C1B1F",
+    color: "#000",
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: verticalScale(4),
-  },
-  venue: {
-    marginLeft: horizontalScale(4),
-    fontSize: moderateScale(14),
-    color: "#434343",
-  },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  location: {
-    fontSize: moderateScale(13),
-    color: "#757575",
-  },
-  dateBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#F8F8F8",
-    paddingHorizontal: horizontalScale(8),
-    paddingVertical: verticalScale(4),
-    borderRadius: moderateScale(6),
+    gap: horizontalScale(6),
   },
   date: {
-    marginLeft: horizontalScale(4),
-    fontSize: moderateScale(13),
+    fontSize: moderateScale(14),
+    color: "#000",
+  },
+  venue: {
+    fontSize: moderateScale(14),
     color: "#434343",
+    fontWeight: "600",
   },
 });

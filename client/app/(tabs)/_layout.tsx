@@ -3,60 +3,44 @@ import { Tabs } from "expo-router";
 import { Image, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
+import Header from "../../components/ui/Header";
 
 const accountImage = require("../../assets/images/account-image1.png");
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets(); // 👈 ensures proper handling when app resumes
+  const isLocationEnabled = true; 
 
   return (
     <Tabs
       screenOptions={{
-        tabBarStyle: {
-          height: verticalScale(70) + insets.bottom, // scaled base height + safe area
-          paddingTop: verticalScale(8),
-          paddingBottom: insets.bottom > 0 ? insets.bottom - verticalScale(4) : verticalScale(8), // scaled padding
-          borderTopWidth: verticalScale(1),
-          borderColor: "#DADADA",
-          backgroundColor: "#FFF",
-          position: "absolute",
-        },
-        tabBarActiveTintColor: "#EA2934",
-        tabBarInactiveTintColor: "#888",
-        tabBarLabelStyle: {
-          fontSize: moderateScale(12),
-          marginBottom: verticalScale(2),
-        },
-        headerBackground: () => (
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#FFF",
-              borderBottomWidth: verticalScale(1),
-              borderBottomColor: "#DADADA",
-            }}
-          />
-        ),
-        headerTitleStyle: {
-          color: "#000",
-          fontSize: moderateScale(20),
-          fontWeight: "700",
-        },
-        headerRight: () => (
-          <Image
-            source={accountImage}
-            style={{
-              width: horizontalScale(40),
-              height: verticalScale(40),
-              marginRight: horizontalScale(12),
-              borderRadius: moderateScale(20),
-            }}
-          />
-        ),
-        headerShadowVisible: false,
-        headerTintColor: "#000",
-      }}
-    >
+          tabBarStyle: {
+            height: verticalScale(70) + insets.bottom,
+            paddingTop: verticalScale(8),
+            paddingBottom:
+              insets.bottom > 0 ? insets.bottom - verticalScale(4) : verticalScale(8),
+            borderTopWidth: verticalScale(1),
+            borderColor: "#DADADA",
+            backgroundColor: "#FFF",
+            position: "absolute",
+          },
+          tabBarActiveTintColor: "#EA2934",
+          tabBarInactiveTintColor: "#888",
+          tabBarLabelStyle: {
+            fontSize: moderateScale(12),
+            marginBottom: verticalScale(2),
+          },
+          header: () => (
+            <Header
+              location="New Jersey"
+              notifications = {3}
+              isUserLoggedIn ={true}
+              avatar={Image.resolveAssetSource(accountImage).uri}
+              isLocationEnabled={isLocationEnabled}
+            />
+          ),
+        }}
+      >
       <Tabs.Screen
         name="index"
         options={{
