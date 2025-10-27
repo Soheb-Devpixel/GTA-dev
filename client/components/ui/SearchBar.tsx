@@ -1,13 +1,8 @@
-import { Colors } from "@/theme/color"; // <-- use your color theme
-import { MaterialIcons } from "@expo/vector-icons";
 import React from "react";
-import {
-  StyleSheet,
-  TextInput,
-  TextInputProps,
-  View,
-} from "react-native";
-import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
+import { View, TextInput, StyleSheet, TextInputProps } from "react-native";
+import { MaterialIcons } from "@expo/vector-icons";
+import { Colors } from "@/theme/color";
+import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 
 interface SearchBarProps extends TextInputProps {
   placeholder?: string;
@@ -16,18 +11,19 @@ interface SearchBarProps extends TextInputProps {
 export default function SearchBar({ placeholder = "Search", ...props }: SearchBarProps) {
   return (
     <View style={styles.container}>
-      {/* Icon */}
+      {/* 🔍 Search Icon */}
       <MaterialIcons
         name="search"
-        size={moderateScale(20)}
-        color={Colors.gray400}
+        size={moderateScale(22)}
+        color={Colors.red500 || "#EA2934"}
         style={styles.icon}
       />
-      {/* Input */}
+
+      {/* 📝 Input */}
       <TextInput
         style={styles.input}
         placeholder={placeholder}
-        placeholderTextColor={Colors.gray400}
+        placeholderTextColor="#989898"
         {...props}
       />
     </View>
@@ -38,18 +34,16 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.white,
-    borderRadius: moderateScale(24),
+    height: verticalScale(48),
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: Colors.gray200,
-    paddingHorizontal: horizontalScale(12),
-    paddingVertical: verticalScale(8),
-    marginVertical: verticalScale(8),
+    borderColor: "#E0E0E0", // light border
+    borderRadius: 99,
+    paddingHorizontal: horizontalScale(16),
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: verticalScale(2) },
-    shadowOpacity: 0.08,
-    shadowRadius: moderateScale(4),
-    elevation: 2, // Android shadow
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
   },
   icon: {
     marginRight: horizontalScale(8),
@@ -57,6 +51,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: moderateScale(14),
-    color: Colors.gray800,
+    color: "#1C1C1E",
+    paddingVertical: 0, // keeps icon aligned perfectly
   },
 });
