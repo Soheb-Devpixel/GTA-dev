@@ -17,16 +17,10 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        // Header for all tabs (uncomment when needed)
-        // header: () => (
-        //   <Header
-        //     location="New Jersey"
-        //     notifications={3}
-        //     isUserLoggedIn={true}
-        //     avatar={Image.resolveAssetSource(accountImage).uri}
-        //     isLocationEnabled={isLocationEnabled}
-        //   />
-        // ),
+        
+        tabBarActiveTintColor: '#EA2934', 
+        tabBarInactiveTintColor: 'gray', 
+      
       }}
     >
       <Tabs.Screen
@@ -55,7 +49,7 @@ export default function TabsLayout() {
           headerShown:false,
           title: "Events",
           tabBarIcon: ({ color }) => (
-            <MaterialIcons name="event" color={color} size={moderateScale(26)} />
+            <MaterialIcons name="event" color={ color } size={moderateScale(26)} />
           ),
         }}
       />
