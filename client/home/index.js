@@ -6,6 +6,7 @@ import FavouriteGroups from "./FavouriteGroups";
 import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
 import SectionSeparator from "../components/ui/SectionSeparator";
+import Header from "@components/ui/Header";
 
 export default function Index() {
   const events = [
@@ -69,8 +70,10 @@ export default function Index() {
   ];
 
   return (
-    <ScrollView style={styles.container}>
-      {/* Upcoming Events */}
+    <ScrollView style={styles.container} stickyHeaderIndices={[0]} >
+
+      <Header />
+
       <UpcomingEvents events={events} visible={true} />
 
       <SectionSeparator />
@@ -103,7 +106,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "white",
-    marginBottom: verticalScale(60),
   },
 
   title: {

@@ -85,7 +85,7 @@ export default function Header({
         <View style={styles.rightContainer}>
         <TouchableOpacity
           style={styles.notificationWrapper}
-          onPress={() => router.push("/notifications")}
+          onPress={() => router.push("/notifications/notifications")}
         >
           <MaterialIcons
             name="notifications-none"
