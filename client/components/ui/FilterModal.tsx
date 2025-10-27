@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   View,
@@ -8,17 +8,33 @@ import {
   StyleSheet,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-import { horizontalScale, verticalScale, moderateScale } from "../../theme/Metrics";
+import {
+  horizontalScale,
+  verticalScale,
+  moderateScale,
+} from "../../theme/Metrics";
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   onApply?: (filters: any) => void;
+  selectedFilters?: {
+    categories?: string[];
+    groupType?: string;
+    memberSize?: string | null;
+  }; // ✅ new prop for persistence
 };
 
-export default function FilterModal({ visible, onClose, onApply }: Props) {
+export default function FilterModal({
+  visible,
+  onClose,
+  onApply,
+  selectedFilters = {},
+}: Props) {
   const [activeTab, setActiveTab] = useState<"filters" | "sort">("filters");
-  const [groupType, setGroupType] = useState<"All" | "Public" | "Private">("All");
+  const [groupType, setGroupType] = useState<"All" | "Public" | "Private">(
+    "All"
+  );
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [memberSize, setMemberSize] = useState<string | null>(null);
 
@@ -34,8 +50,19 @@ export default function FilterModal({ visible, onClose, onApply }: Props) {
     "Others",
   ];
 
+  // ✅ When modal opens, restore previous selections
+  useEffect(() => {
+    if (visible && selectedFilters) {
+      setGroupType((selectedFilters.groupType as any) || "All");
+      setSelectedCategories(selectedFilters.categories || []);
+      setMemberSize(selectedFilters.memberSize || null);
+    }
+  }, [visible, selectedFilters]);
+
   const toggleCategory = (c: string) =>
-    setSelectedCategories((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
+    setSelectedCategories((s) =>
+      s.includes(c) ? s.filter((x) => x !== c) : [...s, c]
+    );
 
   const clearAll = () => {
     setGroupType("All");
@@ -49,51 +76,62 @@ export default function FilterModal({ visible, onClose, onApply }: Props) {
     onClose();
   };
 
-    const hasSelection =
+  const hasSelection =
     groupType !== "All" || selectedCategories.length > 0 || memberSize !== null;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={onClose}
+    >
       <View style={styles.backdrop}>
         <View style={styles.container}>
+          {/* HEADER */}
           <View style={styles.header}>
             <Text style={styles.title}>Filter & Sort</Text>
 
             <View style={styles.headerRight}>
-              <TouchableOpacity onPress={clearAll} 
-              disabled={!hasSelection} 
-               accessibilityRole="button"
-                accessibilityState={{ disabled: !hasSelection }}
+              {/* ✅ Clear button enabled only when something selected */}
+              <TouchableOpacity
+                onPress={clearAll}
+                disabled={!hasSelection}
                 style={[
                   styles.clearBtn,
-                  hasSelection ? styles.clearBtnActive : styles.clearBtnDisabled,
-                ]}>
-              <Text
-                style={[
-                   styles.clearText,
-                   hasSelection && styles.clearTextActive,
-                 ]}
+                  hasSelection
+                    ? styles.clearBtnActive
+                    : styles.clearBtnDisabled,
+                ]}
               >
-                Clear
-               </Text>
+                <Text
+                  style={[
+                    styles.clearText,
+                    hasSelection && styles.clearTextActive,
+                  ]}
+                >
+                  Clear
+                </Text>
               </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={onClose}
-                style={styles.closeBtn}
-                accessibilityLabel="Close filters"
-              >
+              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
                 <MaterialIcons name="close" size={24} color="#111" />
               </TouchableOpacity>
             </View>
           </View>
 
+          {/* TABS */}
           <View style={styles.tabRow}>
             <TouchableOpacity
               style={[styles.tab, activeTab === "filters" && styles.tabActive]}
               onPress={() => setActiveTab("filters")}
             >
-              <Text style={[styles.tabText, activeTab === "filters" && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === "filters" && styles.tabTextActive,
+                ]}
+              >
                 Filters
               </Text>
             </TouchableOpacity>
@@ -102,40 +140,60 @@ export default function FilterModal({ visible, onClose, onApply }: Props) {
               style={[styles.tab, activeTab === "sort" && styles.tabActive]}
               onPress={() => setActiveTab("sort")}
             >
-              <Text style={[styles.tabText, activeTab === "sort" && styles.tabTextActive]}>
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === "sort" && styles.tabTextActive,
+                ]}
+              >
                 Sort By
               </Text>
             </TouchableOpacity>
           </View>
 
+          {/* CONTENT */}
           <ScrollView contentContainerStyle={styles.scroll}>
             {activeTab === "filters" ? (
               <>
+                {/* Group Type */}
                 <Text style={styles.sectionTitle}>Group Type</Text>
                 <View style={styles.row}>
                   {(["All", "Public", "Private"] as const).map((g) => (
                     <TouchableOpacity
                       key={g}
-                      style={[styles.chip, groupType === g && styles.chipActive]}
+                      style={[
+                        styles.chip,
+                        groupType === g && styles.chipActive,
+                      ]}
                       onPress={() => setGroupType(g)}
                     >
-                      <Text style={[styles.chipText, groupType === g && styles.chipTextActive]}>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          groupType === g && styles.chipTextActive,
+                        ]}
+                      >
                         {g}
                       </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
 
-                <Text style={styles.sectionTitle}>Category/Interests</Text>
+                {/* Categories */}
+                <Text style={styles.sectionTitle}>Category / Interests</Text>
                 <View style={styles.wrap}>
                   <TouchableOpacity
-                    style={[styles.chip, selectedCategories.length === 0 && styles.chipActive]}
+                    style={[
+                      styles.chip,
+                      selectedCategories.length === 0 && styles.chipActive,
+                    ]}
                     onPress={() => setSelectedCategories([])}
                   >
                     <Text
                       style={[
                         styles.chipText,
-                        selectedCategories.length === 0 && styles.chipTextActive,
+                        selectedCategories.length === 0 &&
+                          styles.chipTextActive,
                       ]}
                     >
                       All
@@ -150,21 +208,39 @@ export default function FilterModal({ visible, onClose, onApply }: Props) {
                         style={[styles.chip, selected && styles.chipActive]}
                         onPress={() => toggleCategory(c)}
                       >
-                        <Text style={[styles.chipText, selected && styles.chipTextActive]}>{c}</Text>
+                        <Text
+                          style={[
+                            styles.chipText,
+                            selected && styles.chipTextActive,
+                          ]}
+                        >
+                          {c}
+                        </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
+                {/* Member Size */}
                 <Text style={styles.sectionTitle}>Member Size</Text>
                 <View style={styles.row}>
                   {["0–100", "100–500", "500–1000", "1000+"].map((m) => (
                     <TouchableOpacity
                       key={m}
-                      style={[styles.chip, memberSize === m && styles.chipActive]}
+                      style={[
+                        styles.chip,
+                        memberSize === m && styles.chipActive,
+                      ]}
                       onPress={() => setMemberSize(memberSize === m ? null : m)}
                     >
-                      <Text style={[styles.chipText, memberSize === m && styles.chipTextActive]}>{m}</Text>
+                      <Text
+                        style={[
+                          styles.chipText,
+                          memberSize === m && styles.chipTextActive,
+                        ]}
+                      >
+                        {m}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -187,6 +263,7 @@ export default function FilterModal({ visible, onClose, onApply }: Props) {
             )}
           </ScrollView>
 
+          {/* FOOTER */}
           <View style={styles.footer}>
             <TouchableOpacity style={styles.applyBtn} onPress={apply}>
               <Text style={styles.applyText}>Apply</Text>
@@ -234,12 +311,11 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(4),
   },
   clearBtnActive: {
-  opacity: 1,
- },
- clearBtnDisabled: {
-     opacity: 0.45,
-
- },
+    opacity: 1,
+  },
+  clearBtnDisabled: {
+    opacity: 0.45,
+  },
   closeBtn: {
     padding: horizontalScale(4),
   },
@@ -247,10 +323,10 @@ const styles = StyleSheet.create({
     color: "#888",
     fontSize: moderateScale(14),
   },
-   clearTextActive: {
- color: "#e53935",
- fontWeight: "600",
-},
+  clearTextActive: {
+    color: "#e53935",
+    fontWeight: "600",
+  },
   tabRow: {
     flexDirection: "row",
     borderBottomWidth: 1,

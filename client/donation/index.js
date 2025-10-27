@@ -17,16 +17,17 @@ export default function Index() {
   const [selectedTab, setSelectedTab] = useState(0);
   const [showFilter, setShowFilter] = useState(false);
   const [modalKey, setModalKey] = useState(0);
+  const [searchText, setSearchText] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState([]);
 
-
-   const openFilters = () => {
+  const openFilters = () => {
     setModalKey((k) => k + 1);
     setShowFilter(true);
   };
 
   return (
     <View style={styles.container}>
-      <Header/>
+      <Header />
       <View style={styles.tabs}>
         <Tabs
           tabs={[
@@ -42,27 +43,66 @@ export default function Index() {
       {/* search + filter */}
       <View style={styles.searchRow}>
         <View style={styles.searchBar}>
-          <SearchBar />
+          <SearchBar onChangeText={setSearchText} value={searchText} />
         </View>
-        <FilterButton onPress={openFilters} />
+        <FilterButton
+          onPress={openFilters}
+          filterCount={appliedFilters.length}
+        />
       </View>
 
-       {/* filter modal (reusable) */}
+      {/* filter modal (reusable) */}
       <FilterModal
         key={modalKey}
         visible={showFilter}
         onClose={() => setShowFilter(false)}
+        selectedFilters={{
+          categories: appliedFilters,
+          groupType: "All", // optional if you add later
+          memberSize: null,
+        }}
         onApply={(filters) => {
           console.log("applied filters:", filters);
+          setAppliedFilters(filters.categories);
           setShowFilter(false);
-          // TODO: pass filters to list / backend
         }}
       />
 
       {/* ✅ Render content based on tab */}
-      {selectedTab === 0 && <Explore />}
-      {selectedTab === 1 && <MyImpact />}
-      {selectedTab === 2 && <Saved />}
+      {selectedTab === 0 && (
+        <Explore
+          searchText={searchText}
+          selectedFilters={appliedFilters}
+          setSelectedFilters={setAppliedFilters}
+        />
+      )}
+      {selectedTab === 1 && (
+        <MyImpact
+          searchText={searchText}
+          selectedFilters={{
+            categories: appliedFilters,
+            groupType: "All",
+            memberSize: null,
+          }}
+          setSelectedFilters={(filters) =>
+            setAppliedFilters(filters.categories || [])
+          }
+        />
+      )}
+      {selectedTab === 2 && (
+        <Saved
+          searchText={searchText}
+          setSearchText={setSearchText}
+          selectedFilters={{
+            categories: appliedFilters,
+            groupType: "All",
+            memberSize: null,
+          }}
+          setSelectedFilters={(filters) =>
+            setAppliedFilters(filters.categories || [])
+          }
+        />
+      )}
     </View>
   );
 }
@@ -73,10 +113,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   tabs: {
-    paddingHorizontal: horizontalScale(16),
-    display: "flex",
-    flexDirection: "row",
-    justifyContent: "space-evenly",
+    padding: verticalScale(4),
+    paddingBottom: verticalScale(4),
   },
   searchRow: {
     flexDirection: "row",

@@ -1,8 +1,11 @@
-import { Ionicons } from "@expo/vector-icons"; // expo vector icons
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
-const img = require("../../assets/images/gta1.jpg");
+import {
+  horizontalScale,
+  moderateScale,
+  verticalScale,
+} from "../../theme/Metrics";
 
 interface DonationEventCardProps {
   type: string;
@@ -12,8 +15,9 @@ interface DonationEventCardProps {
   daysLeft: number;
   targetReachedPercent: number;
   isBookmarked: boolean;
-  image: any; // require() or url
+  image: any;
   onBookmarkToggle?: () => void;
+  onPress?: () => void;
 }
 
 export default function DonationEventsCard({
@@ -26,19 +30,25 @@ export default function DonationEventsCard({
   isBookmarked,
   image,
   onBookmarkToggle,
+  onPress,
 }: DonationEventCardProps) {
+  // ✅ Clamp progress between 0–100
+  const safeProgress = Math.min(Math.max(targetReachedPercent, 0), 100);
+
   return (
-    <View style={styles.container}>
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onPress}
+      style={styles.container}
+    >
       {/* IMAGE + OVERLAYS */}
       <View style={styles.imageContainer}>
-        <Image source={img} style={styles.image} resizeMode="cover" />
+        <Image source={image} style={styles.image} resizeMode="cover" />
 
-        {/* Top-left tag */}
         <View style={styles.tag}>
           <Text style={styles.tagText}>{type}</Text>
         </View>
 
-        {/* Bookmark button */}
         <TouchableOpacity
           style={styles.bookmarkBtn}
           onPress={onBookmarkToggle}
@@ -47,7 +57,7 @@ export default function DonationEventsCard({
           <Ionicons
             name={isBookmarked ? "bookmark" : "bookmark-outline"}
             size={moderateScale(22)}
-            color="#EA2934"
+            color="#FFB803"
           />
         </TouchableOpacity>
       </View>
@@ -56,31 +66,32 @@ export default function DonationEventsCard({
       <View style={styles.description}>
         <Text style={styles.name}>{name}</Text>
 
-        {/* Funds row */}
         <View style={styles.fundsRow}>
           <Text style={styles.raised}>
             Raised: ${raisedFund.toLocaleString()}
           </Text>
-          <Text style={styles.target}>Target: ${targetFund.toLocaleString()}</Text>
+          <Text style={styles.target}>
+            Target: ${targetFund.toLocaleString()}
+          </Text>
         </View>
 
-        {/* Progress bar */}
         <View style={styles.progressBar}>
-          <View
-            style={[styles.progress, { width: `${targetReachedPercent}%` }]}
-          />
+          <View style={[styles.progress, { width: `${safeProgress}%` }]} />
         </View>
 
-        {/* Bottom row: % + days */}
         <View style={styles.bottomRow}>
-          <Text style={styles.percent}>{targetReachedPercent}% target reached</Text>
+          <Text style={styles.percent}>{safeProgress}% target reached</Text>
           <View style={styles.daysLeft}>
-            <Ionicons name="time-outline" size={moderateScale(14)} color="#FFB803" />
+            <Ionicons
+              name="time-outline"
+              size={moderateScale(14)}
+              color="#FFB803"
+            />
             <Text style={styles.daysText}>{daysLeft}d left</Text>
           </View>
         </View>
       </View>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -89,9 +100,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: moderateScale(12),
     overflow: "hidden",
-    marginVertical: verticalScale(12),
-    elevation: 4,
-    shadowColor: "#000",
+    marginVertical: verticalScale(6),
+    elevation: 4, // Android shadow
+    shadowColor: "#000", // iOS shadow
     shadowOpacity: 0.1,
     shadowRadius: moderateScale(6),
     shadowOffset: { width: 0, height: verticalScale(2) },
@@ -103,29 +114,31 @@ const styles = StyleSheet.create({
   image: {
     width: "100%",
     height: "100%",
+    borderTopLeftRadius: moderateScale(12),
+    borderTopRightRadius: moderateScale(12),
   },
   tag: {
     position: "absolute",
-    top: verticalScale(10),
-    left: horizontalScale(10),
-    backgroundColor: "#EA2934",
+    top: verticalScale(14),
+    left: horizontalScale(14),
+    backgroundColor: "#fff",
     paddingHorizontal: horizontalScale(10),
     paddingVertical: verticalScale(4),
     borderRadius: moderateScale(20),
   },
   tagText: {
-    color: "white",
-    fontSize: moderateScale(12),
+    color: "#EA2934",
+    fontSize: moderateScale(13),
     fontWeight: "600",
   },
   bookmarkBtn: {
     position: "absolute",
-    top: verticalScale(10),
-    right: horizontalScale(10),
-    backgroundColor: "white",
+    top: verticalScale(12),
+    right: horizontalScale(18),
+    backgroundColor: "rgba(255,255,255,0.9)",
     borderRadius: moderateScale(20),
     padding: moderateScale(4),
-    elevation: 2,
+    elevation: 3,
   },
   description: {
     padding: moderateScale(12),
@@ -141,14 +154,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: verticalScale(6),
   },
-  raised: {
-    fontSize: moderateScale(13),
-    color: "#333",
-  },
-  target: {
-    fontSize: moderateScale(13),
-    color: "#999",
-  },
+  raised: { fontSize: moderateScale(13), color: "#333" },
+  target: { fontSize: moderateScale(13), color: "#999" },
   progressBar: {
     height: verticalScale(6),
     backgroundColor: "#eee",
@@ -158,7 +165,7 @@ const styles = StyleSheet.create({
   },
   progress: {
     height: "100%",
-    backgroundColor: "#EA2934", // red progress
+    backgroundColor: "#EA2934",
   },
   bottomRow: {
     flexDirection: "row",
@@ -170,10 +177,7 @@ const styles = StyleSheet.create({
     color: "#EA2934",
     fontWeight: "500",
   },
-  daysLeft: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  daysLeft: { flexDirection: "row", alignItems: "center" },
   daysText: {
     fontSize: moderateScale(12),
     color: "#FFB803",
