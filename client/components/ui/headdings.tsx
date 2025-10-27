@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { horizontalScale, moderateScale } from "../../theme/Metrics";
+import { horizontalScale, moderateScale ,verticalScale} from "../../theme/Metrics";
 
 interface titleProps{
     title:string,
@@ -18,16 +18,24 @@ export default function headdings({title, subtitle}:titleProps) {
 
 const styles = StyleSheet.create({
     container:{
-        padding: horizontalScale(16),
+        paddingLeft: horizontalScale(16),
+        paddingTop: verticalScale(16),
+        paddingBottom: verticalScale(4),
     },
     title:{
-        fontSize: moderateScale(16),
+        fontSize: moderateScale(18),
         fontWeight: "800",
-        color:"#000"
+        color: "#434343",
+        lineHeight: moderateScale(22),
+        letterSpacing: 0.2,
+        textAlign: "left",
     },
     subtitle:{
         fontSize: moderateScale(14),
-        fontWeight: "800",
-        color:"grey"
+        color: "#8E8E8E",
+        paddingTop: verticalScale(4),
+        lineHeight: moderateScale(18),
+        letterSpacing: 0.2,
+        textAlign: "left",
     }
 })
