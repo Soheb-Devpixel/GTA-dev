@@ -5,11 +5,11 @@ import UpcomingEvents from "../components/ui/UpcomingEvents";
 import FavouriteGroups from "./FavouriteGroups";
 import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
-import Header from "@components/ui/Header";
+import SectionSeparator from "../components/ui/SectionSeparator";
 
 export default function Index() {
   const events = [
-    { id: 1, image: require("@/assets/images/gta1.jpg"), title: "World Mega Convention 2025  ", venue: "Akshaya Convention", location: "Hyderabad", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
+    { id: 1, image: require("@/assets/images/gta1.jpg"), title: "World Mega Convention 2025 ", venue: "Akshaya Convention", location: "Hyderabad", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
     { id: 2, image: require("@/assets/images/gta2.jpeg"), title: "Global Innovation Summit 2026", venue: "Tech Park", location: "Bangalore", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
     { id: 3, image: require("@/assets/images/gta3.jpg"), title: "Int. Visionary Forum", venue: "City Hall", location: "Delhi", date: "27 & 28 Dec, 2025", isRegistered: true, isSaved:false, attendees: 150 },
     { id: 4, image: require("@/assets/images/gta4.jpg"), title: "Universal Progress Expo", venue: "Expo Center", location: "Mumbai", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
@@ -70,22 +70,15 @@ export default function Index() {
 
   return (
     <ScrollView style={styles.container}>
-      <Header />
       {/* Upcoming Events */}
       <UpcomingEvents events={events} visible={true} />
 
-      {/* thick gray band */}
-      <View style={styles.sectionBandOuter}>
-        <View style={styles.sectionBandInner} />
-      </View>
+      <SectionSeparator />
 
       {/* Favourite Groups */}
       <FavouriteGroups />
 
-      {/* thick gray band */}
-      <View style={styles.sectionBandOuter}>
-        <View style={styles.sectionBandInner} />
-      </View>
+      <SectionSeparator />
 
       {/* Trending Posts */}
       <TrendingPosts
@@ -94,17 +87,13 @@ export default function Index() {
         onPressPost={(p) => console.log("Post tapped:", p.id)}
       />
 
-      {/* thick gray band */}
-      <View style={styles.sectionBandOuter}>
-        <View style={styles.sectionBandInner} />
-      </View>
+      <SectionSeparator />
+
       <OngoingInitiatives
         initiatives={initiatives}
         onPressViewAll={() => console.log("View All Initiatives")}
         onPressItem={(i) => console.log("Tapped:", i)}
       />
-
-      
 
     </ScrollView>
   );
@@ -114,21 +103,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "white",
-    // marginBottom: verticalScale(60),
-  },
-
-  // === Thick separator band (like your image) ===
-  sectionBandOuter: {
-    marginTop: verticalScale(8),
-    marginBottom: verticalScale(8),
-  },
-  sectionBandInner: {
-    height: verticalScale(8),
-    backgroundColor: "#F3F3F4",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: "#E5E5EA",
-    width: "100%",
+    marginBottom: verticalScale(60),
   },
 
   title: {
@@ -174,3 +149,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
+

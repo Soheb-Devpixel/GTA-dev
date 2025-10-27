@@ -6,16 +6,20 @@ import {
   Image,
   StyleSheet,
   Platform,
+  StatusBar,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Octicons from "@expo/vector-icons/Octicons";
 import { MaterialIcons } from "@expo/vector-icons";
-import { usePathname } from "expo-router";
+import { usePathname,useRouter } from "expo-router";
+
 import {
   horizontalScale,
   verticalScale,
   moderateScale,
 } from "../../theme/Metrics";
+import { useHeaderTopPadding, getDeviceSafeAreaAdjustment } from "../../utils/safeAreaUtils";
+
+const router = useRouter();
 
 type HeaderProps = {
   location?: string;
@@ -23,6 +27,7 @@ type HeaderProps = {
   isUserLoggedIn?: boolean;
   avatar?: string | null;
   isLocationEnabled?: boolean;
+  topInset?: number;
 };
 
 export default function Header({
@@ -31,6 +36,7 @@ export default function Header({
     isUserLoggedIn = false,
     avatar = null,
     isLocationEnabled = true,
+    topInset = 0,
     }: HeaderProps) {
 
   const pathname = usePathname();
@@ -44,8 +50,15 @@ export default function Header({
     return tab.charAt(0).toUpperCase() + tab.slice(1);
   };
 
+  // Use the custom hook for proper top padding calculation
+  const { topPadding } = useHeaderTopPadding(topInset);
+  const { extraPadding } = getDeviceSafeAreaAdjustment();
+  
+  // Add extra padding for specific devices like Pixel 6
+  const finalTopPadding = topPadding + extraPadding;
+
   return (
-    <SafeAreaView style={[styles.safeArea]}>
+    <View style={[styles.safeArea, { paddingTop: finalTopPadding }]}>
     {/* <View style={styles.divider} /> */}
       <View style={styles.container}>
         {/* LEFT SECTION */}
@@ -70,18 +83,21 @@ export default function Header({
 
         {/* RIGHT SECTION */}
         <View style={styles.rightContainer}>
-          <TouchableOpacity style={styles.notificationWrapper}>
-            <MaterialIcons
-              name="notifications-none"
-              size={moderateScale(26)}
-              color="#000"
-            />
-            {notifications > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{notifications}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.notificationWrapper}
+          onPress={() => router.push("/notifications")}
+        >
+          <MaterialIcons
+            name="notifications-none"
+            size={moderateScale(26)}
+            color="#000"
+          />
+          {notifications > 0 && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{notifications}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
           <TouchableOpacity style={styles.avatarContainer}>
             {isUserLoggedIn && avatar ? (
@@ -92,7 +108,7 @@ export default function Header({
           </TouchableOpacity>
         </View>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

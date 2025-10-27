@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, StyleSheet, Dimensions } from "react-native";
+import { View, Text, ScrollView, StyleSheet, Dimensions, TouchableOpacity } from "react-native";
 import ScrollDots from "./ScrollDots";
 import EventImageCard from "./EventImageCard";
 import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
+import { useRouter } from "expo-router";
+
 
 const { width } = Dimensions.get("window");
 
@@ -26,6 +28,7 @@ type UpcomingEventsProps = {
 export default function UpcomingEvents({ events, visible = true }: UpcomingEventsProps) {
   const [currentDot, setCurrentDot] = useState(0);
   const [eventData, setEventData] = useState(events);
+  const router = useRouter();
 
   if (!visible || !eventData.length) return null;
 
@@ -71,10 +74,20 @@ export default function UpcomingEvents({ events, visible = true }: UpcomingEvent
               paddingBottom: verticalScale(8)
             }}
           >
-            <EventImageCard
-              event={event}
-              onBookmarkToggle={toggleBookmark}
-            />
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/event-details/[id]",
+                  params: {
+                    id: event.id, // 👈 add the required id property
+                    event: JSON.stringify(event), // 👈 convert object to string
+                  },
+                })
+              }
+              >
+              <EventImageCard event={event} onBookmarkToggle={toggleBookmark} />
+            </TouchableOpacity>
+
           </View>
         ))}
       </ScrollView>

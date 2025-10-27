@@ -5,9 +5,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-    <StatusBar style="dark"/>
+      <StatusBar style="dark"/>
       <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown:false }}/>
+          <Stack.Screen name="event-details/[id]" options={{ headerShown: false }}/>
+          <Stack.Screen name="notifications" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   )
