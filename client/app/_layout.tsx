@@ -6,7 +6,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark"/>
-      <Stack>
+          <Stack screenOptions={{ headerShown: false, animation: "none" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown:false }}/>
           <Stack.Screen name="event-details/[id]" options={{ headerShown: false }}/>
           <Stack.Screen name="notifications" options={{ headerShown: false }} />
