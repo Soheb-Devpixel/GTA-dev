@@ -3,12 +3,15 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
-      "@components" : [
+      "@components/*" : [
         "./components/*"
       ],
       "@/*": [
         "./*"
-      ]
+      ],
+      "@theme/*" : [
+        "./theme/*"
+      ],
     }
   },
   "include": [

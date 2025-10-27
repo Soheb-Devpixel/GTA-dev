@@ -5,6 +5,7 @@ import UpcomingEvents from "../components/ui/UpcomingEvents";
 import FavouriteGroups from "./FavouriteGroups";
 import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
+import Header from "@components/ui/Header";
 
 export default function Index() {
   const events = [
@@ -69,6 +70,7 @@ export default function Index() {
 
   return (
     <ScrollView style={styles.container}>
+      <Header />
       {/* Upcoming Events */}
       <UpcomingEvents events={events} visible={true} />
 
@@ -112,7 +114,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "white",
-    marginBottom: verticalScale(60),
+    // marginBottom: verticalScale(60),
   },
 
   // === Thick separator band (like your image) ===

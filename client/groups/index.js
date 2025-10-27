@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MyGroups from "./MyGroups";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
 // import Button from "@components/ui/Button"
-
+import Header from "@components/ui/Header";
 export default function Groups() {
   const [selectedTab, setSelectedTab] = useState(1);
 
@@ -17,6 +17,7 @@ export default function Groups() {
 
   return (
     <View style={styles.container}>
+      <Header />
       {/* Tabs */}
       <View style={styles.tabs}>
         {tabs.map((tab) => (

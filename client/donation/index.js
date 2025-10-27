@@ -9,6 +9,7 @@ import Explore from "./Explore"; // ✅ import your Explore component
 import { horizontalScale, verticalScale } from "../theme/Metrics";
 import FilterButton from "@/components/ui/FilterButton";
 import FilterModal from "@/components/ui/FilterModal";
+import Header from "@components/ui/Header";
 
 // ...existing code...
 
@@ -25,6 +26,7 @@ export default function Index() {
 
   return (
     <View style={styles.container}>
+      <Header/>
       <View style={styles.tabs}>
         <Tabs
           tabs={[

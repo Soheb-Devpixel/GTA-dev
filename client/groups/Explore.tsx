@@ -1,17 +1,19 @@
 import ScrollDots from "../components/ui/ScrollDots";
 import { MaterialIcons } from "@expo/vector-icons";
 import React, { useState } from "react";
+import { Router, useRouter } from "expo-router";
 import {
   Dimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
+import { horizontalScale, moderateScale, verticalScale } from "@theme/Metrics";
 
 // ────────────────────────────────────────────────
 // 📏 Constants (scaled)
@@ -41,6 +43,7 @@ const chunkArray = (arr: any[], size: number) => {
 // 🚀 Component
 // ────────────────────────────────────────────────
 export default function Explore() {
+  const router = useRouter();
   const [currentPage, setCurrentPage] = useState(0);
 
   const recommendations = [
@@ -90,7 +93,9 @@ export default function Explore() {
   // 🖼️ Render
   // ───────────────────────────────
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
+        <Pressable onPress={()=> router.push("/group_screens/privateGroup")}><Text>Join private Group</Text></Pressable>
+      <Pressable onPress={()=> router.push("/group_screens/publicGroup")}><Text>Join public Group</Text></Pressable>
       {/* Header */}
       <View style={styles.headings}>
         <Text style={styles.title}>Recommendations</Text>
@@ -120,7 +125,9 @@ export default function Explore() {
 
       {/* Dots */}
       <ScrollDots currentDot={currentPage + 1} totalDots={pages.length} />
-    </View>
+      <Pressable onPress={()=> router.push("/group_screens/privateGroup")}><Text>Join private Group</Text></Pressable>
+      <Pressable onPress={()=> router.push("/group_screens/publicGroup")}><Text>Join public Group</Text></Pressable>
+    </ScrollView>
   );
 }
 

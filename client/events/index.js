@@ -8,6 +8,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { horizontalScale, verticalScale } from "../theme/Metrics";
+import Header from "@components/ui/Header";
 
 export default function Events() {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -30,9 +31,10 @@ export default function Events() {
     <View
       style={[
         styles.container,
-        { paddingBottom: insets.bottom + verticalScale(80) }, // scaled
+         // scaled
       ]}
     >
+      <Header />
       {/* Tabs */}
       <View style={styles.tabs}>
         <Tabs
