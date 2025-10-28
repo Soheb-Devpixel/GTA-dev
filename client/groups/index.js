@@ -36,11 +36,7 @@ export default function Groups() {
       </View>
 
       {/* Search bar */}
-      <View style={styles.searchBarDiv}>
-        <View style={styles.searchBar}>
-          <TextInput placeholder="Search" />
-        </View>
-      </View>
+      
 
       {/* Content */}
       <View style={{ flex: 1}}>

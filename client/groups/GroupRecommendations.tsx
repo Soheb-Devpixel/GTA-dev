@@ -1,6 +1,14 @@
-import React from "react";
-import { View, Text, StyleSheet, FlatList } from "react-native";
-import GroupCard from "@/components/ui/GroupCard"; // ✅ using your existing card
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  useWindowDimensions,
+} from "react-native";
+import { useRouter } from "expo-router";
+import GroupCard from "@/components/ui/GroupCard";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 
 type Group = {
@@ -8,33 +16,57 @@ type Group = {
   name: string;
   members: number;
   notifications: number;
-  backgroundColor?: string; // for alternating tint colors
+  backgroundColor?: string;
 };
 
 interface GroupRecommendationsProps {
   groups: Group[];
   title?: string;
   subtitle?: string;
-  onPressGroup?: (group: Group) => void;
 }
 
 export default function GroupRecommendations({
   groups,
   title = "Recommendations",
   subtitle = "Based on your locations and interests",
-  onPressGroup,
 }: GroupRecommendationsProps) {
-  const renderItem = ({ item }: { item: Group }) => (
-    <GroupCard
-      group={{
-        ...item,
-        image: item.image,
-        name: item.name,
-        members: item.members,
-        notifications: item.notifications,
-      }}
-      onPress={() => onPressGroup?.(item)}
-    />
+  const { width } = useWindowDimensions();
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const router = useRouter(); // ✅ navigation hook
+
+  // group into columns of 2 per column
+  const columns: Group[][] = [];
+  for (let i = 0; i < groups.length; i += 2) {
+    columns.push(groups.slice(i, i + 2));
+  }
+
+  const handleScroll = (event: any) => {
+    const offsetX = event.nativeEvent.contentOffset.x;
+    const index = Math.round(offsetX / (width * 0.55));
+    setCurrentIndex(index);
+  };
+
+  const handleGroupPress = (group: Group) => {
+    console.log("called")
+    router.push({
+      pathname: "../group_screens/[group]",
+      params: { group: group.name },
+    });
+  };
+
+  const renderColumn = ({ item }: { item: Group[] }) => (
+    <View style={styles.column}>
+      {item.map((group, idx) => (
+        <TouchableOpacity
+          key={idx}
+          activeOpacity={0.85}
+          style={styles.cardTouchable}
+          onPress={() => handleGroupPress(group)}
+        >
+          <GroupCard group={group} />
+        </TouchableOpacity>
+      ))}
+    </View>
   );
 
   return (
@@ -45,28 +77,43 @@ export default function GroupRecommendations({
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
 
-      {/* Grid of Group Cards */}
+      {/* Horizontal scrolling grid */}
       <FlatList
-        data={groups}
-        renderItem={renderItem}
+        data={columns}
+        renderItem={renderColumn}
         keyExtractor={(_, index) => index.toString()}
-        numColumns={2}
-        columnWrapperStyle={styles.row}
-        showsVerticalScrollIndicator={false}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={styles.flatListContent}
       />
+
+      {/* Pagination dots */}
+      <View style={styles.dotsContainer}>
+        {columns.map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.dot,
+              currentIndex === index && styles.activeDot,
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: horizontalScale(16),
-    paddingTop: verticalScale(8),
-    paddingBottom: verticalScale(20),
     backgroundColor: "#FFF",
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(16),
   },
   header: {
-    marginBottom: verticalScale(12),
+    paddingHorizontal: horizontalScale(16),
+    marginBottom: verticalScale(8),
   },
   title: {
     fontSize: moderateScale(16),
@@ -78,8 +125,33 @@ const styles = StyleSheet.create({
     color: "#8E8E93",
     marginTop: verticalScale(4),
   },
-  row: {
+  flatListContent: {
+    paddingHorizontal: horizontalScale(16),
+  },
+  column: {
+    flexDirection: "column",
     justifyContent: "space-between",
-    marginBottom: verticalScale(12),
+    marginRight: horizontalScale(12),
+  },
+  cardTouchable: {
+    marginBottom: verticalScale(10), // space between stacked cards
+  },
+  dotsContainer: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: verticalScale(6),
+  },
+  dot: {
+    width: horizontalScale(6),
+    height: horizontalScale(6),
+    borderRadius: horizontalScale(3),
+    backgroundColor: "#D9D9D9",
+    marginHorizontal: horizontalScale(4),
+  },
+  activeDot: {
+    backgroundColor: "#EA2934",
+    width: horizontalScale(8),
+    height: horizontalScale(8),
   },
 });

@@ -8,6 +8,7 @@ import PeopleScreen from "../../group/people";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
 
 export default function Group() {
+  console.log("came here ")
   const [selectedTab, setSelectedTab] = useState(0);
 
   const tabItems = [

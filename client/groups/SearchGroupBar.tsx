@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
 import SearchBar from "@/components/ui/SearchBar";
-import FilterButton from "@/components/ui/FilterButton";
+import FilterButton from "@/components/ui/FilterBtn";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
 
 export default function SearchGroupsBar() {

@@ -4,7 +4,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 
 interface Group {
-  image: any;            // can be undefined/null → we'll show fallback
+  image?: any;            // can be undefined/null → we'll show fallback
   name: string;
   members: number;
   notifications: number;
