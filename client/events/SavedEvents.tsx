@@ -5,58 +5,15 @@ import { ScrollView, View } from 'react-native'
 import { verticalScale } from '../theme/Metrics'
 
 export default function SavedEvents() {
-  const listEvents = [
-    {
-      id: 101,
-      title: "Design Thinking Bootcamp",
-      date: "Mar 5, 2026",
-      time: "10:00 AM IST",
-      venue: "Innovation Hub",
-      location: "Mumbai",
-      attendees: 150,
-      isBookmarked: true,
-    },
-    {
-      id: 102,
-      title: "Tech Leaders Meetup",
-      date: "Apr 12, 2026",
-      time: "02:00 PM IST",
-      venue: "Startup Arena",
-      location: "Pune",
-      attendees: 280,
-      isBookmarked: false,
-    },
-    {
-      id: 103,
-      title: "Green Energy Expo",
-      date: "May 18-19, 2026",
-      time: "09:30 AM IST",
-      venue: "Eco Convention Center",
-      location: "Chennai",
-      attendees: 430,
-      isBookmarked: true,
-    },
-    {
-      id: 104,
-      title: "Green Energy Expo",
-      date: "May 18-19, 2026",
-      time: "09:30 AM IST",
-      venue: "Eco Convention Center",
-      location: "Chennai",
-      attendees: 430,
-      isBookmarked: true,
-    },
-    {
-      id: 105,
-      title: "Green Energy Expo",
-      date: "May 18-19, 2026",
-      time: "09:30 AM IST",
-      venue: "Eco Convention Center",
-      location: "Chennai",
-      attendees: 430,
-      isBookmarked: true,
-    },
-  ]
+  const events = [
+    { id: 1, image: require("@/assets/images/gta1.jpg"), title: "World Mega Convention 2025 ", venue: "Akshaya Convention", location: "Hyderabad", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150,time: "10:00 AM IST"},
+    { id: 2, image: require("@/assets/images/gta2.jpeg"), title: "Global Innovation Summit 2026", venue: "Tech Park", location: "Bangalore", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150,time: "10:00 AM IST" },
+    { id: 4, image: "", title: "Int. Visionary Forum", venue: "City Hall", location: "Delhi", date: "27 & 28 Dec, 2025", isRegistered: true, isSaved:false, attendees: 150,time: "10:00 AM IST" },
+    { id: 5, image: "", title: "Int. Visionary Forum", venue: "City Hall", location: "Delhi", date: "27 & 28 Dec, 2025", isRegistered: true, isSaved:false, attendees: 150,time: "10:00 AM IST" },
+    { id: 3, image: require("@/assets/images/gta3.jpg"), title: "Int. Visionary Forum", venue: "City Hall", location: "Delhi", date: "27 & 28 Dec, 2025", isRegistered: true, isSaved:false, attendees: 150,time: "10:00 AM IST" },
+    
+  ];
+  
 
   return (
     <ScrollView>
@@ -64,8 +21,8 @@ export default function SavedEvents() {
         <Headdings title="Your Bookmarked Events" subtitle="Lorem ispsum lorem ipsum" />
       </View>
 
-      <View style={{ marginBottom: verticalScale(100) }}>
-        {listEvents.map((event) => (
+      <View style={{ marginBottom: verticalScale(300) }}>
+        {events.map((event) => (
           <EventListItem key={event.id} {...event} />
         ))}
       </View>

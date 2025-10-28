@@ -15,6 +15,7 @@ import {
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
+import Headdings from "./headdings";
 
 const { width } = Dimensions.get("window");
 
@@ -66,10 +67,11 @@ export default function ScrollableEvents({
   return (
     <View>
       {/* Header */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.title}>{headerTitle}</Text>
-        <Text style={styles.subtitle}>{headerSubtitle}</Text>
-      </View>
+      
+      <Headdings 
+        title={headerTitle} 
+        subtitle={headerSubtitle} 
+      />
 
       {/* Scrollable Events */}
       <ScrollView

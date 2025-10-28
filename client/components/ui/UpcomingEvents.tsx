@@ -4,6 +4,7 @@ import ScrollDots from "./ScrollDots";
 import EventImageCard from "./EventImageCard";
 import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
+import Headdings from "./headdings";
 
 
 const { width } = Dimensions.get("window");
@@ -51,10 +52,10 @@ export default function UpcomingEvents({ events, visible = true }: UpcomingEvent
   return (
     <View>
       {/* Header */}
-      <View style={styles.sectionHeader}>
-        <Text style={styles.title}>Upcoming Events</Text>
-        <Text style={styles.subtitle}>Checkout the upcoming events</Text>
-      </View>
+      <Headdings 
+              title="Upcoming Events" 
+              subtitle="Checkout the upcoming events" 
+            />
 
       {/* Scrollable Events */}
       <ScrollView
