@@ -9,9 +9,14 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import GroupCard from "@/components/ui/GroupCard";
-import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+import {
+  horizontalScale,
+  verticalScale,
+  moderateScale,
+} from "@/theme/Metrics";
 
 type Group = {
+  id: number;
   image?: any;
   name: string;
   members: number;
@@ -32,9 +37,9 @@ export default function GroupRecommendations({
 }: GroupRecommendationsProps) {
   const { width } = useWindowDimensions();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const router = useRouter(); // ✅ navigation hook
+  const router = useRouter();
 
-  // group into columns of 2 per column
+  // ✅ Group into columns of 2
   const columns: Group[][] = [];
   for (let i = 0; i < groups.length; i += 2) {
     columns.push(groups.slice(i, i + 2));
@@ -46,27 +51,14 @@ export default function GroupRecommendations({
     setCurrentIndex(index);
   };
 
-  const handleGroupPress = (group: Group) => {
-    console.log("called")
-    router.push({
-      pathname: "../group_screens/[group]",
-      params: { group: group.name },
-    });
-  };
-
   const renderColumn = ({ item }: { item: Group[] }) => (
     <View style={styles.column}>
-      {item.map((group, idx) => (
-        <TouchableOpacity
-          key={idx}
-          activeOpacity={0.85}
-          style={styles.cardTouchable}
-          onPress={() => handleGroupPress(group)}
-        >
-          <GroupCard group={group} />
-        </TouchableOpacity>
-      ))}
-    </View>
+    {item.map((group) => (
+      <View key={group.id} style={styles.cardTouchable}>
+        <GroupCard key={group.id} group={group} />
+      </View>
+    ))}
+  </View>
   );
 
   return (
@@ -77,7 +69,7 @@ export default function GroupRecommendations({
         {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
 
-      {/* Horizontal scrolling grid */}
+      {/* Horizontal Scroll */}
       <FlatList
         data={columns}
         renderItem={renderColumn}
@@ -89,15 +81,12 @@ export default function GroupRecommendations({
         contentContainerStyle={styles.flatListContent}
       />
 
-      {/* Pagination dots */}
+      {/* Pagination Dots */}
       <View style={styles.dotsContainer}>
         {columns.map((_, index) => (
           <View
             key={index}
-            style={[
-              styles.dot,
-              currentIndex === index && styles.activeDot,
-            ]}
+            style={[styles.dot, currentIndex === index && styles.activeDot]}
           />
         ))}
       </View>
@@ -134,7 +123,7 @@ const styles = StyleSheet.create({
     marginRight: horizontalScale(12),
   },
   cardTouchable: {
-    marginBottom: verticalScale(10), // space between stacked cards
+    marginBottom: verticalScale(10),
   },
   dotsContainer: {
     flexDirection: "row",

@@ -7,13 +7,13 @@ import AllGroups from "./AllGroups";
 import { verticalScale } from "@/theme/Metrics";
 
 const dummyRecommendedGroups = [
-  { name: "GTA CityName", members: 884, notifications: 0, backgroundColor: "#FFF8E1" },
-  { name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE" },
-  { name: "Hyderabad Photography", members: 884, notifications: 0, backgroundColor: "#FFF8E1" },
-  { name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE" },
-  { name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE" },
-  { name: "Hyderabad Photography", members: 884, notifications: 0, backgroundColor: "#FFF8E1" },
-  { name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE" },
+  { id:1,name: "GTA CityName", members: 884, notifications: 0, backgroundColor: "#FFF8E1",image:"",type:"public" },
+  { id:2,name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE",image:"",type:"public" },
+  { id:3, name: "Hyderabad Photography", members: 884, notifications: 0, backgroundColor: "#FFF8E1",image:"",type:"private" },
+  { id:4,name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE",image:"",type:"public" },
+  { id:5,name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE",type:"private" },
+  { id:6, name: "Hyderabad Photography", members: 884, notifications: 0, backgroundColor: "#FFF8E1",image:"" ,type:"public"},
+  { id:7,name: "Hyderabad Fig", members: 148, notifications: 0, backgroundColor: "#FFEBEE",image:"",type:"public" },
 
 ];
 

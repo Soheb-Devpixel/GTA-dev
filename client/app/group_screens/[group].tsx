@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import GroupHeader from "@components/ui/groupHeader";
 import Tabs from "@components/ui/Tabs";
 import ActivityScreen from "../../group/activity";
@@ -8,7 +9,21 @@ import PeopleScreen from "../../group/people";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
 
 export default function Group() {
-  console.log("came here ")
+  // 🧠 Get group object from params
+  const params = useLocalSearchParams();
+  // The params.group may come as a JSON string or individual fields depending on navigation
+  let group: any = {};
+  
+
+  try {
+    // if you passed full JSON string
+    group = typeof params.group === "string" ? JSON.parse(params.group) : params;
+  } catch (e) {
+    console.log("⚠️ Could not parse group params, using fallback fields");
+    group = params;
+  }
+  console.log("🫡 Loaded group:", group);
+
   const [selectedTab, setSelectedTab] = useState(0);
 
   const tabItems = [
@@ -21,21 +36,24 @@ export default function Group() {
 
   return (
     <View style={styles.container}>
-      {/* Group Header */}
+      {/* 🏷️ Group Header */}
       <GroupHeader
-        name="GTA Hyderabad"
-        type="Public"
-        image="https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
+        name={group.name || "Group Name"}
+        type={group.type || "Public"}
+        image={
+          group.image ||
+          "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
+        }
       />
 
-      {/* Tabs Navigation */}
+      {/* 📌 Tabs */}
       <Tabs
         tabs={tabItems}
         defaultIndex={selectedTab}
         onTabChange={handleTabChange}
       />
 
-      {/* Conditional Rendering of Tabs */}
+      {/* 📜 Content */}
       <ScrollView
         style={styles.scrollArea}
         showsVerticalScrollIndicator={false}

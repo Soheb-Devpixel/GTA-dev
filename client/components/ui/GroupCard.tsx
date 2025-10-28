@@ -2,29 +2,44 @@ import { horizontalScale, verticalScale } from "@/theme/Metrics";
 import React from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 interface Group {
-  image?: any;            // can be undefined/null → we'll show fallback
+  id: number;
+  image?: any;
   name: string;
   members: number;
   notifications: number;
+  backgroundColor?: string;
 }
 
-interface GroupCardProps {
-  group: Group;
-  onPress?: () => void;
-}
+export default function GroupCard({ group }: { group: Group }) {
+  const router = useRouter();
 
-export default function GroupCard({ group, onPress }: GroupCardProps) {
+  const handlePress = () => {
+    console.log("🫡 Navigating to group:", group.name);
+    router.push({
+      pathname: "../group_screens/[group]",
+      params: { group: JSON.stringify(group) },
+    });
+  };
+
   return (
-    <TouchableOpacity style={styles.card} activeOpacity={0.8} onPress={onPress}>
+    <TouchableOpacity
+      style={[styles.card, { backgroundColor: group.backgroundColor || "#fff" }]}
+      activeOpacity={0.85}
+      onPress={handlePress}
+    >
       {/* ── Upper media area ── */}
       <View style={styles.media}>
         {group.image ? (
-          <Image source={group.image} style={styles.mediaImage} resizeMode="cover" />
+          <Image
+            source={group.image}
+            style={styles.mediaImage}
+            resizeMode="cover"
+          />
         ) : (
           <View style={styles.mediaFallback}>
-            {/* Default icon when no image */}
             <MaterialIcons name="groups" size={44} color="#C89A0E" />
           </View>
         )}
@@ -48,15 +63,12 @@ export default function GroupCard({ group, onPress }: GroupCardProps) {
   );
 }
 
-
-
 const styles = StyleSheet.create({
   card: {
     width: horizontalScale(140),
     height: verticalScale(170),
     marginRight: 12,
     borderRadius: 12,
-    backgroundColor: "#fff",
     overflow: "hidden",
     shadowColor: "#000",
     shadowOpacity: 0.08,
@@ -65,11 +77,10 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
 
-  // Upper rectangle
   media: {
     height: verticalScale(110),
     width: "100%",
-    backgroundColor: "#FFF5D6", // soft tint like the screenshot (yellow)
+    backgroundColor: "#FFF5D6",
     position: "relative",
   },
   mediaImage: {
@@ -82,7 +93,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-  // Lower area
   info: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -101,7 +111,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  // Badge on media
   badge: {
     position: "absolute",
     top: 8,

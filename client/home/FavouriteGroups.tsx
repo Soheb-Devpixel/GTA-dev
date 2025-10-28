@@ -12,11 +12,16 @@ import { MaterialIcons } from "@expo/vector-icons"; // 👈 add this
 import GroupCard from "../components/ui/GroupCard";
 import { verticalScale } from "../theme/Metrics";
 
+
 const groups = [
-  { id: 1, image: "", name: "GTA Telangana", members: 148, notifications: 15 },
-  { id: 2, image: "", name: "GTA Hyderabad", members: 82, notifications: 5 },
-  { id: 3, image: "", name: "GTA Kondapur", members: 48, notifications: 0 },
-  { id: 4, image: "", name: "GTA Gachibowli", members: 1982, notifications: 212 },
+  { id:1,name: "GTA CityName", members: 884, notifications: 15, backgroundColor: "#FFF8E1",image:"",type:"public" },
+  { id:2,name: "Hyderabad Fig", members: 148, notifications: 10, backgroundColor: "#FFEBEE",image:"",type:"public" },
+  { id:3, name: "Hyderabad Photography", members: 884, notifications:1 , backgroundColor: "#FFF8E1",image:"",type:"private" },
+  { id:4,name: "Hyderabad Fig", members: 148, notifications: 34, backgroundColor: "#FFEBEE",image:"",type:"public" },
+  { id:5,name: "Hyderabad Fig", members: 148, notifications: 103, backgroundColor: "#FFEBEE",type:"private" },
+  { id:6, name: "Hyderabad Photography", members: 884, notifications: 0, backgroundColor: "#FFF8E1",image:"" ,type:"public"},
+  { id:7,name: "Hyderabad Fig", members: 148, notifications: 1, backgroundColor: "#FFEBEE",image:"",type:"public" },
+
 ];
 
 export default function FavouriteGroups() {
@@ -55,7 +60,6 @@ export default function FavouriteGroups() {
           <GroupCard
             key={group.id}
             group={group}
-            onPress={() => console.log(`Clicked on ${group.name}`)}
           />
         ))}
       </ScrollView>
