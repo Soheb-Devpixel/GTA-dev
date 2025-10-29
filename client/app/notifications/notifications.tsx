@@ -22,9 +22,7 @@ interface Notification {
   date?: string;
 }
 
-/* ────────────────────────────────
-   Dummy Data
-──────────────────────────────── */
+
 const allNotifications: Notification[] = [
   {
     id: "1",
@@ -107,9 +105,7 @@ const allNotifications: Notification[] = [
   
 ];
 
-/* ────────────────────────────────
-   Helper Functions
-──────────────────────────────── */
+
 function getRelativeTime(dateString?: string): string {
   if (!dateString) return "";
   const now = new Date();
@@ -161,9 +157,7 @@ function countByType(notifications: Notification[]) {
   return counts;
 }
 
-/* ────────────────────────────────
-   Notification Item
-──────────────────────────────── */
+
 function NotificationItem({ item }: { item: Notification }) {
   return (
     <View style={styles.itemContainer}>
@@ -193,9 +187,7 @@ function NotificationItem({ item }: { item: Notification }) {
   );
 }
 
-/* ────────────────────────────────
-   Main Page Component
-──────────────────────────────── */
+
 export default function NotificationsPage() {
   const navigation = useNavigation();
 
@@ -243,21 +235,26 @@ export default function NotificationsPage() {
     { key: "events", label: "Events", count: counts.events },
     { key: "donations", label: "Donations", count: counts.donations },
   ];
-
+   
   return (
+    
     <View style={styles.container}>
-      {/* 🟥 HEADER SECTION */}
+    
       <View style={styles.headerContainer}>
+        
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="chevron-back" size={24} color="#000" style={styles.backIcon}/>
         </TouchableOpacity>
+        
         <Text style={styles.headerTitle}>
           Notifications ({totalNotifications})
         </Text>
+       
+ 
         <View style={{ width: 24 }} />
       </View>
+       <View style={styles.shadowDivider} />
 
-      {/* 🟡 TABS SECTION */}
       <View style={styles.tabsContainer}>
         <Text style={styles.filterText}>Filter through your notifications</Text>
         <ScrollView
@@ -291,8 +288,11 @@ export default function NotificationsPage() {
           ))}
         </ScrollView>
       </View>
+     
+<View style={styles.shadowDivider} />
 
-      {/* 🟩 NOTIFICATIONS LIST SECTION */}
+
+     
       <View style={styles.listContainer}>
         <ScrollView showsVerticalScrollIndicator={false}>
           {filteredToday.length > 0 && (
@@ -333,30 +333,29 @@ export default function NotificationsPage() {
   );
 }
 
-/* ────────────────────────────────
-   Styles
-──────────────────────────────── */
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
   },
 
-  /* Header */
+  
   headerContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 10,
+    paddingTop: 5,
+    paddingBottom: 20,
   },
-  headerTitle: { fontSize: 18, fontWeight: "600", paddingTop: 30 },
+  headerTitle: { fontSize: 18, fontWeight: "700", paddingTop: 70 , paddingRight: 50, paddingLeft:65, },
 
-  /* Tabs */
+  
   tabsContainer: {
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 10,
+    paddingTop: 15,
   },
   filterText: {
     fontSize: 14,
@@ -383,7 +382,7 @@ const styles = StyleSheet.create({
   },
   activeText: { color: "#fff" },
 
-  /* List */
+  
   listContainer: {
     flex: 1,
     paddingHorizontal: 16,
@@ -415,9 +414,20 @@ const styles = StyleSheet.create({
     color: "#808080",
   },
   backIcon: {
-  paddingVertical: 8,             // 👈 adjust vertical padding
+  paddingVertical: 8,             
   paddingRight: 1,
   paddingLeft:-1,  
-  paddingTop:41,              // 👈 spacing between icon and title
+  paddingTop:73,
+  paddingBottom:-35,              
 },
+shadowDivider: {
+  height: 1,
+  backgroundColor: "#E5E5E5",
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.15,
+  shadowRadius: 2,
+  elevation: 3, 
+},
+
 });

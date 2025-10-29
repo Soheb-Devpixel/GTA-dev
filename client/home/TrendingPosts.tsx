@@ -38,15 +38,16 @@ export default function TrendingPosts({
         </View>
       )}
 
-      {/* Posts list */}
+    
       <FlatList
-        data={posts}
-        keyExtractor={(item) => String(item.id)}
-        scrollEnabled={false}
-        renderItem={({ item }) => (
-          <TrendingPost post={item} onPress={onPressPost} />
-        )}
-      />
+  data={posts}
+  keyExtractor={(item) => String(item.id)}
+  scrollEnabled={false}
+  renderItem={({ item }) => (
+    <TrendingPost post={item} onPress={() => onPressPost?.(item)} />
+  )}
+/>
+
     </View>
   );
 }

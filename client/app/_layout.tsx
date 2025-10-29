@@ -10,6 +10,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown:false }}/>
           <Stack.Screen name="event-details/[id]" options={{ headerShown: false }}/>
           <Stack.Screen name="notifications" options={{ headerShown: false }} />
+          <Stack.Screen name="posts/[id]" options={{ headerShown: false }} />
       </Stack>
     </SafeAreaProvider>
   )
