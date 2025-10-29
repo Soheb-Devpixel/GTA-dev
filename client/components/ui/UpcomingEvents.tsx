@@ -1,11 +1,22 @@
 import React, { useState } from "react";
-import { View, Text, ScrollView, StyleSheet, Dimensions, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  Dimensions,
+  TouchableOpacity,
+} from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import ScrollDots from "./ScrollDots";
 import EventImageCard from "./EventImageCard";
-import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
-import { useRouter } from "expo-router";
 import Headdings from "./headdings";
-
+import { useRouter } from "expo-router";
+import {
+  horizontalScale,
+  verticalScale,
+  moderateScale,
+} from "../../theme/Metrics";
 
 const { width } = Dimensions.get("window");
 
@@ -24,11 +35,17 @@ type EventType = {
 type UpcomingEventsProps = {
   events: EventType[];
   visible?: boolean;
+  hideFeature?: boolean; // 👈 optional toggle
 };
 
-export default function UpcomingEvents({ events, visible = true }: UpcomingEventsProps) {
+export default function UpcomingEvents({
+  events,
+  visible = true,
+  hideFeature = false,
+}: UpcomingEventsProps) {
   const [currentDot, setCurrentDot] = useState(0);
   const [eventData, setEventData] = useState(events);
+  const [showFeatured, setShowFeatured] = useState(true);
   const router = useRouter();
 
   if (!visible || !eventData.length) return null;
@@ -40,10 +57,10 @@ export default function UpcomingEvents({ events, visible = true }: UpcomingEvent
   };
 
   const toggleBookmark = (id: number) => {
-    setEventData(prev =>
-      prev.map(event =>
+    setEventData((prev) =>
+      prev.map((event) =>
         event.id === id
-          ? { ...event, isSaved: !event.isSaved, isRegistered: event.isRegistered }
+          ? { ...event, isSaved: !event.isSaved }
           : event
       )
     );
@@ -52,71 +69,104 @@ export default function UpcomingEvents({ events, visible = true }: UpcomingEvent
   return (
     <View>
       {/* Header */}
-      <Headdings 
-              title="Upcoming Events" 
-              subtitle="Checkout the upcoming events" 
+      
+
+      {/* 🔁 Optional Featured Campaign Row */}
+      {hideFeature && (
+        <View style={styles.featureHeadingRow}>
+          <Headdings
+        title="Upcoming Events"
+        subtitle="Check out the upcoming events"
+      />
+          <TouchableOpacity
+            onPress={() => setShowFeatured((v) => !v)}
+            style={styles.eyeButton}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.eyeLabel}>
+              {showFeatured ? "Hide" : "Show"}
+            </Text>
+            <MaterialCommunityIcons
+              name={showFeatured ? "eye-off" : "eye"}
+              size={moderateScale(20)}
+              color="#434343"
             />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Scrollable Events */}
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        style={{ padding: 0, margin: 0, maxHeight: verticalScale(309) }}
-        onMomentumScrollEnd={handleScrollEnd}
-      >
-        {eventData.map((event) => (
-          <View
-            key={event.id}
-            style={{
-              width,
-              paddingHorizontal: horizontalScale(12),
-              paddingTop: verticalScale(12),
-              paddingBottom: verticalScale(8)
-            }}
+      {(!hideFeature || showFeatured) && (
+        <>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            style={{ padding: 0, margin: 0, maxHeight: verticalScale(309) }}
+            onMomentumScrollEnd={handleScrollEnd}
           >
-            <TouchableOpacity
-              onPress={() =>
-                router.push({
-                  pathname: "/event-details/[id]",
-                  params: {
-                    id: event.id, // 👈 add the required id property
-                    event: JSON.stringify(event), // 👈 convert object to string
-                  },
-                })
-              }
+            {eventData.map((event) => (
+              <View
+                key={event.id}
+                style={{
+                  width,
+                  paddingHorizontal: horizontalScale(12),
+                  paddingTop: verticalScale(12),
+                  paddingBottom: verticalScale(8),
+                }}
               >
-              <EventImageCard event={event} onBookmarkToggle={toggleBookmark} />
-            </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/event-details/[id]",
+                      params: {
+                        id: event.id,
+                        event: JSON.stringify(event),
+                      },
+                    })
+                  }
+                >
+                  <EventImageCard
+                    event={event}
+                    onBookmarkToggle={toggleBookmark}
+                  />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
 
-          </View>
-        ))}
-      </ScrollView>
-      <ScrollDots totalDots={eventData.length} currentDot={currentDot + 1} />
+          {/* Dots */}
+          <ScrollDots
+            totalDots={eventData.length}
+            currentDot={currentDot + 1}
+          />
+        </>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sectionHeader: {
-    paddingLeft: horizontalScale(16),
-    paddingTop: verticalScale(16),
-    paddingBottom: verticalScale(4),
+  featureHeadingRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: horizontalScale(16),
+    paddingVertical: verticalScale(6),
   },
-  title: {
-    fontSize: moderateScale(18),
-    fontWeight: "800",
+  featureHeading: {
+    fontSize: moderateScale(15),
+    fontWeight: "700",
     color: "#434343",
-    lineHeight: moderateScale(22),
-    letterSpacing: 0.2,
-    textAlign: "left",
   },
-  subtitle: {
+  eyeButton: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  eyeLabel: {
     fontSize: moderateScale(14),
-    color: "#8E8E8E",
-    paddingTop: verticalScale(4),
-    lineHeight: moderateScale(18),
-    letterSpacing: 0.2,
-    textAlign: "left",
+    color: "#434343",
+    marginRight: horizontalScale(4),
   },
 });

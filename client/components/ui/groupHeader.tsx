@@ -27,8 +27,8 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
       {/* Left back icon */}
       <TouchableOpacity onPress={handleBack} activeOpacity={0.7}>
         <Ionicons
-          name="arrow-back"
-          size={moderateScale(22)}
+          name="chevron-back"
+          size={moderateScale(28)}
           color="#171A1F"
           style={styles.backIcon}
         />
@@ -77,13 +77,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: horizontalScale(12),
-    paddingVertical: verticalScale(8),
+    paddingVertical: verticalScale(12),
     backgroundColor: "#fff",
-    borderBottomWidth: 0.5,
+    borderBottomWidth: 2,
     borderBottomColor: "#E0E0E0",
+    borderTopWidth:2,
+    borderTopColor:"#E0E0E0"
   },
   backIcon: {
-    marginRight: horizontalScale(6),
+    marginRight: horizontalScale(12),
+    // height:verticalScale(28),
+    // width:horizontalScale(28)
   },
   groupInfo: {
     flex: 1,
@@ -92,8 +96,8 @@ const styles = StyleSheet.create({
     gap: horizontalScale(8),
   },
   avatar: {
-    width: horizontalScale(40),
-    height: horizontalScale(40),
+    width: horizontalScale(48),
+    height: horizontalScale(48),
     borderRadius: horizontalScale(8),
   },
   placeholder: {
@@ -104,7 +108,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   groupName: {
-    fontSize: moderateScale(16),
+    fontSize: moderateScale(20),
     fontWeight: "700",
     color: "#171A1F",
   },
@@ -114,12 +118,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#F5F5F5",
     borderRadius: horizontalScale(12),
     paddingHorizontal: horizontalScale(6),
-    paddingVertical: verticalScale(2),
+    paddingVertical: verticalScale(3),
     marginTop: verticalScale(2),
     alignSelf: "flex-start",
+    borderWidth:1
   },
   typeText: {
-    fontSize: moderateScale(12),
+    fontSize: moderateScale(14),
+    fontWeight:"600",
     color: "#6E6E73",
     marginLeft: horizontalScale(4),
   },

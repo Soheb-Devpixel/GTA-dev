@@ -23,13 +23,17 @@ export default function ExploreGroupsSection() {
       {/* Sticky Search Bar */}
       <View style={styles.stickyHeader}>
         <SearchGroupsBar />
+        
       </View>
+      
+      
 
       {/* Scrollable Content */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
       >
+        <SectionSeparator />
         <GroupRecommendations groups={dummyRecommendedGroups} />
         <SectionSeparator />
         <AllGroups />

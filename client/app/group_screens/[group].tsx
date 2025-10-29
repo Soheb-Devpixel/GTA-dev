@@ -7,6 +7,7 @@ import ActivityScreen from "../../group/activity";
 import EventsScreen from "../../group/events";
 import PeopleScreen from "../../group/people";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
+import PostButton from "@components/ui/PostButton";
 
 export default function Group() {
   // 🧠 Get group object from params
@@ -59,10 +60,14 @@ export default function Group() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: verticalScale(50) }}
       >
-        {selectedTab === 0 && <ActivityScreen />}
+        {selectedTab === 0 && <ActivityScreen  />}
         {selectedTab === 1 && <EventsScreen />}
         {selectedTab === 2 && <PeopleScreen />}
       </ScrollView>
+      <View style={styles.postButtonWrapper}>
+          <PostButton  onPress={()=>console.log("Cliked")}/>
+      </View>
+      
     </View>
   );
 }
@@ -77,4 +82,20 @@ const styles = StyleSheet.create({
     paddingTop: verticalScale(4),
     paddingHorizontal: horizontalScale(0),
   },
+  postButtonWrapper: {
+  position: "absolute",          // ✅ works across platforms (use absolute instead of fixed)
+  bottom: verticalScale(60),     // distance from bottom of screen
+  right: horizontalScale(20),    // distance from right edge
+  // backgroundColor: "#EA2934",    // GTA red
+  // borderRadius: 12,              // rounded rectangle corners
+  // paddingVertical: verticalScale(10),
+  // paddingHorizontal: horizontalScale(20),
+  // shadowColor: "#000",           // soft drop shadow
+  // shadowOpacity: 0.25,
+  // shadowRadius: 4,
+  // shadowOffset: { width: 0, height: 2 },
+  // elevation: 6,                  // Android shadow
+  // zIndex: 999,                   // stays above everything else
+},
+
 });

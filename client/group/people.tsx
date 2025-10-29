@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet, TextInput, Text } from "react-native";
 import GroupMemberItem from "@components/ui/groupMemberItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 import { MaterialIcons } from "@expo/vector-icons";
+import SearchBar from "@components/ui/SearchBar";
 
 export default function PeopleScreen() {
   const members = [
@@ -14,18 +15,16 @@ export default function PeopleScreen() {
   return (
     <ScrollView style={styles.container}>
       {/* Search Bar */}
-      <View style={styles.searchBar}>
-        <MaterialIcons name="search" size={20} color="#989898" />
-        <TextInput
-          placeholder="Search members"
-          placeholderTextColor="#989898"
-          style={styles.searchInput}
-        />
-      </View>
-
-      <Text style={styles.memberCount}>
+      <View  style={styles.searchBar}>
+        <SearchBar />
+        <Text style={styles.memberCount}>
         Displaying all {members.length} members of the group
       </Text>
+      </View>
+      
+      
+
+      
 
       {/* Member List */}
       {members.map((m) => (
@@ -46,14 +45,17 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   searchBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    // flexDirection: "row",
+    // alignItems: "center",
     backgroundColor: "#F5F5F5",
-    marginHorizontal: horizontalScale(16),
-    marginTop: verticalScale(12),
-    borderRadius: horizontalScale(10),
-    paddingHorizontal: horizontalScale(10),
-    paddingVertical: verticalScale(6),
+    // marginHorizontal: horizontalScale(16),
+    // marginTop: verticalScale(12),
+    // borderRadius: horizontalScale(10),
+    paddingHorizontal: horizontalScale(16),
+    paddingTop: verticalScale(20),
+    paddingBottom: verticalScale(12),
+    borderBottomColor:"#D7D7D7",
+    borderBottomWidth:1
   },
   searchInput: {
     flex: 1,

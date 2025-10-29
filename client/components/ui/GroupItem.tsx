@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 import { Colors } from "@/theme/color";
+import { router, useRouter } from "expo-router";
 
 interface GroupListItemProps {
   name: string;
@@ -25,8 +26,27 @@ export default function GroupListItem({
   image,
   onPress,
 }: GroupListItemProps) {
+    const router = useRouter();
+
+  // 👇 Create a full group object to pass as param
+  const handlePress = () => {
+    const groupData = {
+      name,
+      members,
+      events,
+      type,
+      image,
+    };
+
+    router.push({
+      pathname: "/group_screens/[group]",
+      params: {
+        group: JSON.stringify(groupData), // 🧠 Pass full group object
+      },
+    });
+  };
   return (
-    <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.85}>
+    <TouchableOpacity style={styles.container} onPress={handlePress} activeOpacity={0.85}>
       {/* Left: Image or Icon */}
       <View style={styles.iconWrapper}>
         {image ? (

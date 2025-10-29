@@ -1,14 +1,21 @@
 import { MaterialIcons } from "@expo/vector-icons";
 import React from "react";
-import { StyleSheet, Text, View, Image } from "react-native";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Image,
+  TouchableOpacity,
+} from "react-native";
 import {
   horizontalScale,
   moderateScale,
   verticalScale,
 } from "../../theme/Metrics";
+import { useRouter } from "expo-router";
 
 interface EventListItemProps {
-  image?: any; // now optional
+  image?: any;
   title: string;
   date: string;
   time: string;
@@ -16,6 +23,7 @@ interface EventListItemProps {
   location: string;
   attendees: number;
   isSaved?: boolean;
+  id: number; // 👈 added for navigation
 }
 
 export default function EventListItem({
@@ -27,53 +35,82 @@ export default function EventListItem({
   location,
   attendees,
   isSaved = false,
+  id,
 }: EventListItemProps) {
+  const router = useRouter();
+
+const handlePress = () => {
+  router.push({
+    pathname: "../event-details/[id]",  // ✅ correct
+    params: {
+      id,
+      event: JSON.stringify({
+        id,
+        title,
+        date,
+        time,
+        venue,
+        location,
+        attendees,
+        isSaved,
+      }),
+    },
+  });
+};
+
+
   return (
-    <View style={styles.wrapper}>
-      <View style={styles.container}>
-        {/* Left Thumbnail / Fallback Icon */}
-        {image ? (
-          <Image source={image} style={styles.thumbnail} />
-        ) : (
-          <View style={styles.iconWrapper}>
-            <MaterialIcons name="handshake" size={moderateScale(28)} color="#EA2934" />
-          </View>
-        )}
-
-        {/* Middle Content */}
-        <View style={styles.details}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.datetime}>
-            {date} | {time}
-          </Text>
-          <Text style={styles.venue}>
-            {venue}, {location}
-          </Text>
-        </View>
-
-        {/* Right Content */}
-        <View style={styles.right}>
-          <View style={styles.attendees}>
-            <MaterialIcons
-              name="people"
-              size={moderateScale(16)}
-              color="#757575"
-            />
-            <Text style={styles.attendeeText}>{attendees}</Text>
-          </View>
-          {isSaved && (
-            <MaterialIcons
-              name="bookmark"
-              size={moderateScale(20)}
-              color="#EA2934"
-            />
+    <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
+      <View style={styles.wrapper}>
+        <View style={styles.container}>
+          {/* Left Thumbnail / Icon */}
+          {image ? (
+            <Image source={image} style={styles.thumbnail} />
+          ) : (
+            <View style={styles.iconWrapper}>
+              <MaterialIcons
+                name="handshake"
+                size={moderateScale(28)}
+                color="#EA2934"
+              />
+            </View>
           )}
-        </View>
-      </View>
 
-      {/* Divider */}
-      <View style={styles.divider} />
-    </View>
+          {/* Middle Details */}
+          <View style={styles.details}>
+            <Text style={styles.title}>{title}</Text>
+            <Text style={styles.datetime}>
+              {date} | {time}
+            </Text>
+            <Text style={styles.venue}>
+              {venue}, {location}
+            </Text>
+          </View>
+
+          {/* Right Side */}
+          <View style={styles.right}>
+            <View style={styles.attendees}>
+              <MaterialIcons
+                name="people"
+                size={moderateScale(16)}
+                color="#757575"
+              />
+              <Text style={styles.attendeeText}>{attendees}</Text>
+            </View>
+            {isSaved && (
+              <MaterialIcons
+                name="bookmark"
+                size={moderateScale(20)}
+                color="#EA2934"
+              />
+            )}
+          </View>
+        </View>
+
+        {/* Divider */}
+        <View style={styles.divider} />
+      </View>
+    </TouchableOpacity>
   );
 }
 
@@ -97,7 +134,7 @@ const styles = StyleSheet.create({
     width: horizontalScale(50),
     height: verticalScale(50),
     borderRadius: moderateScale(10),
-    backgroundColor: "#FEE2E2", // soft red background
+    backgroundColor: "#FEE2E2",
     justifyContent: "center",
     alignItems: "center",
     marginRight: horizontalScale(12),

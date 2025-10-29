@@ -2,6 +2,7 @@ import React from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
 import UpcomingEvents from "../components/ui/UpcomingEvents";
+import ScrollableEvents from "@components/ui/ScrollableEvents";
 import FavouriteGroups from "./FavouriteGroups";
 import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
@@ -74,7 +75,7 @@ export default function Index() {
 
       <Header />
 
-      <UpcomingEvents events={events} visible={true} />
+      <ScrollableEvents events={events} hideFeature={false} />
 
       <SectionSeparator />
 

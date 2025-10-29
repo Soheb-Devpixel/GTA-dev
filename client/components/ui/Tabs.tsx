@@ -43,10 +43,11 @@ export default function Tabs({
           return (
             <TouchableOpacity
               key={index}
-              style={[styles.tabButton, { flex: 1 }]}
+              style={styles.tabButton}
               onPress={() => handlePress(index)}
               activeOpacity={0.7}
             >
+              {/* Label + Badge */}
               <View style={styles.tabContent}>
                 <Text
                   style={[styles.label, isActive && styles.activeLabel]}
@@ -54,13 +55,27 @@ export default function Tabs({
                 >
                   {tab.label}
                 </Text>
+
                 {tab.count !== undefined && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{tab.count}</Text>
+                  <View
+                    style={[
+                      styles.badge,
+                      isActive && styles.activeBadge,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        isActive && styles.activeBadgeText,
+                      ]}
+                    >
+                      {tab.count}
+                    </Text>
                   </View>
                 )}
               </View>
 
+              {/* Red underline for active tab */}
               {isActive && <View style={styles.underline} />}
             </TouchableOpacity>
           );
@@ -71,52 +86,72 @@ export default function Tabs({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    borderBottomWidth: verticalScale(1),
-    borderBottomColor: "#EDEDED",
+    container: {
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: horizontalScale(12),
+    borderBottomWidth: 1,
+    borderBottomColor: "#EDEDED",
+
+    // ✅ Subtle black shadow at the bottom
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3, // for Android
   },
   tabRow: {
     flexDirection: "row",
     justifyContent: "space-around",
     alignItems: "center",
+    paddingTop:horizontalScale(12)
   },
   tabButton: {
+    width: "33.33%", // Each tab takes exactly one-third width
     alignItems: "center",
     justifyContent: "center",
+    paddingTop: verticalScale(8),
+    paddingBottom: verticalScale(14),
   },
   tabContent: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: verticalScale(10),
+    gap: horizontalScale(4),
   },
   label: {
-    fontSize: moderateScale(14),
+    fontSize: moderateScale(16),
     fontWeight: "600",
-    color: "#9A9A9A",
-    marginRight: horizontalScale(4),
+    color: "#757575",
   },
   activeLabel: {
-    color: Colors.red500, // #EA2934
+    color: Colors.red500 || "#EA2934",
+    fontWeight: "700",
+    fontSize:moderateScale(16)
   },
   badge: {
     backgroundColor: "#E0E0E0",
     borderRadius: moderateScale(12),
-    paddingHorizontal: horizontalScale(6),
+    paddingHorizontal: horizontalScale(5),
     paddingVertical: verticalScale(1),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  activeBadge: {
+    backgroundColor: Colors.red500 || "#EA2934",
   },
   badgeText: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
+    fontSize: moderateScale(14),
+    fontWeight: "700",
     color: "#434343",
   },
+  activeBadgeText: {
+    color: "#FFFFFF",
+  },
   underline: {
-    height: verticalScale(2),
-    backgroundColor: Colors.red500,
-    width: "60%", // Slightly shorter underline for better balance
+    position: "absolute",
+    bottom: 0,
+    height: verticalScale(4),
+    backgroundColor: Colors.red500 || "#EA2934",
+    width: horizontalScale(134), // Red line spans 1/3 of tab width
     borderRadius: moderateScale(2),
-    marginTop: verticalScale(4),
   },
 });

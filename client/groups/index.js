@@ -4,36 +4,28 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MyGroups from "./MyGroups";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
 // import Button from "@components/ui/Button"
+import Tabs from "@components/ui/Tabs";
 import Header from "@components/ui/Header";
+import SectionSeparator from "@components/ui/SectionSeparator";
 export default function Groups() {
-  const [selectedTab, setSelectedTab] = useState(1);
+  const [selectedTab, setSelectedTab] = useState(0);
 
   // 🔹 Tabs data in one place
   const tabs = [
-    { id: 1, label: "Explore" },
-    { id: 2, label: "My Groups" },
-    { id: 3, label: "Requests" },
+    { id: 0, label: "Explore" },
+    { id: 1, label: "My Groups" },
+    { id: 2, label: "Requests" },
   ];
+  const onTabChange = (index) =>{
+    setSelectedTab(index+1)
+  }
 
   return (
     <View style={styles.container}>
       <Header />
       {/* Tabs */}
-      <View style={styles.tabs}>
-        {tabs.map((tab) => (
-          <Pressable
-            key={tab.id}
-            onPress={() => setSelectedTab(tab.id)}
-            style={[styles.tab, selectedTab === tab.id && styles.activeTab]}
-          >
-            <Text
-              style={[styles.tabText, selectedTab === tab.id && styles.activeTabText]}
-            >
-              {tab.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Tabs tabs={tabs} onTabChange={onTabChange} defaultIndex={selectedTab}/>
+      
 
       {/* Search bar */}
       

@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     marginHorizontal: horizontalScale(4),
   },
   activeDot: {
-    backgroundColor: "#EA2934",
+    backgroundColor: "gray",
     width: horizontalScale(8),
     height: horizontalScale(8),
   },
