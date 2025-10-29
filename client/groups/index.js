@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MyGroups from "./MyGroups";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
+import EmptyState from "@components/ui/EmtyState";
 // import Button from "@components/ui/Button"
+import RequestsScreen from "./RequestScreen";
 import Tabs from "@components/ui/Tabs";
 import Header from "@components/ui/Header";
 import SectionSeparator from "@components/ui/SectionSeparator";
@@ -34,7 +36,7 @@ export default function Groups() {
       <View style={{ flex: 1}}>
         {selectedTab === 0 && <Explore />}
         {selectedTab === 1 && <MyGroups />}
-        {selectedTab === 2 && <Text>Requests content goes here</Text>}
+        {selectedTab === 2 && <RequestsScreen/> }
       </View>
     </View>
   );
