@@ -7,7 +7,10 @@ import { verticalScale, horizontalScale } from "@/theme/Metrics";
 import SectionSeparator from "@components/ui/SectionSeparator";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import PostsSection from "./postSection";
-export default function ActivityScreen() {
+type ActivityScreenProps = {
+  posts?: any[]; // 🧩 from PostModal submissions
+};
+export default function ActivityScreen({ posts = [] }: ActivityScreenProps) {
   // 🔹 Sample data (you can replace with real data or props)
   const events = [
     {
@@ -136,6 +139,7 @@ export default function ActivityScreen() {
 
   const filterTabs = ["Recent", "Trending Now", "Oldest First" ]
   
+  const recentPosts = [...posts, ...trendingPosts2];
 
   return (
     <ScrollView
@@ -149,7 +153,8 @@ export default function ActivityScreen() {
       <SectionSeparator />
 
       {/* 2️⃣ Posts Section */}
-      <PostsSection recentPosts={trendingPosts2} mostLiked={trendingPosts} oldestPosts={trendingPosts2} trendingPosts={trendingPosts}/>
+      <PostsSection recentPosts={recentPosts} mostLiked={trendingPosts} oldestPosts={trendingPosts2} trendingPosts={trendingPosts}  defaultTab="Recent"   // ✅ always go to Recent when posts update
+  newPostCount={posts.length} />
       
     </ScrollView>
     
