@@ -1,5 +1,12 @@
 import React from "react";
-import { View, Text, Image, StyleSheet, TouchableOpacity, ImageSourcePropType } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  ImageSourcePropType,
+} from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router"; // ✅ import router
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
@@ -10,20 +17,17 @@ export type Post = {
   timeAgo: string;
   text: string;
   thumbnail?: ImageSourcePropType;
+  images?: string[];
   likes: number;
   comments: number;
 };
 
 type TrendingPostProps = {
   post: Post;
-  
 };
 
 export default function TrendingPost({ post }: TrendingPostProps) {
   const handlePress = () => {
-    
-  
-
     // ✅ Navigate to PostDetailsPage with params
     router.push({
       pathname: "../posts/[id]", // or your actual route path
@@ -42,8 +46,19 @@ export default function TrendingPost({ post }: TrendingPostProps) {
     });
   };
 
+  const hasImages = (post.images?.length ?? 0) > 0;
+  const imageSource = hasImages
+    ? { uri: post.images?.[0] as string }
+    : post.thumbnail || null;
+
+  const extraImagesCount = hasImages ? (post.images?.length ?? 0) - 1 : 0;
+
   return (
-    <TouchableOpacity activeOpacity={0.8} onPress={handlePress} style={styles.postCard}>
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={handlePress}
+      style={styles.postCard}
+    >
       {/* Top Row */}
       <View style={styles.metaRow}>
         <View style={styles.metaLeft}>
@@ -69,13 +84,30 @@ export default function TrendingPost({ post }: TrendingPostProps) {
             </View>
             <View style={styles.actionGroup}>
               <Text style={styles.comments}>{post.comments}</Text>
-              <MaterialIcons name="chat-bubble-outline" size={16} color="#F2C200" />
+              <MaterialIcons
+                name="chat-bubble-outline"
+                size={16}
+                color="#F2C200"
+              />
             </View>
           </View>
         </View>
 
-        {post.thumbnail && (
-          <Image source={post.thumbnail} style={styles.thumb} resizeMode="cover" />
+        {imageSource && (
+          <View style={styles.imageWrapper}>
+            <Image
+              source={imageSource}
+              style={styles.thumb}
+              resizeMode="cover"
+            />
+
+            {/* ✅ Only shows overlay if multiple images */}
+            {extraImagesCount > 0 && (
+              <View style={styles.overlay}>
+                <Text style={styles.overlayText}>+{extraImagesCount}</Text>
+              </View>
+            )}
+          </View>
         )}
       </View>
 
@@ -83,7 +115,6 @@ export default function TrendingPost({ post }: TrendingPostProps) {
     </TouchableOpacity>
   );
 }
-
 
 const AVATAR_SIZE = moderateScale(28);
 const THUMB = {
@@ -135,10 +166,27 @@ const styles = StyleSheet.create({
     lineHeight: moderateScale(21),
     color: "#1C1C1E",
   },
+  imageWrapper: {
+    position: "relative",
+  },
   thumb: {
     width: THUMB.w,
     height: THUMB.h,
     borderRadius: moderateScale(8),
+  },
+  overlay: {
+    position: "absolute",
+    bottom: 4,
+    right: 4,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  overlayText: {
+    color: "#fff",
+    fontSize: moderateScale(12),
+    fontWeight: "600",
   },
 
   actionsRow: {
