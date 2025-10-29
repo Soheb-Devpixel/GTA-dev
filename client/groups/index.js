@@ -17,7 +17,7 @@ export default function Groups() {
     { id: 2, label: "Requests" },
   ];
   const onTabChange = (index) =>{
-    setSelectedTab(index+1)
+    setSelectedTab(index)
   }
 
   return (
@@ -32,9 +32,9 @@ export default function Groups() {
 
       {/* Content */}
       <View style={{ flex: 1}}>
-        {selectedTab === 1 && <Explore />}
-        {selectedTab === 2 && <MyGroups />}
-        {selectedTab === 3 && <Text>Requests content goes here</Text>}
+        {selectedTab === 0 && <Explore />}
+        {selectedTab === 1 && <MyGroups />}
+        {selectedTab === 2 && <Text>Requests content goes here</Text>}
       </View>
     </View>
   );

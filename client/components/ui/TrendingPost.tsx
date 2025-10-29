@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity, ImageSourcePropType } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import { router } from "expo-router"; // ✅ import router
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 
 export type Post = {
@@ -15,16 +16,34 @@ export type Post = {
 
 type TrendingPostProps = {
   post: Post;
-  onPress?: (post: Post) => void;
+  
 };
 
-export default function TrendingPost({ post, onPress }: TrendingPostProps) {
+export default function TrendingPost({ post }: TrendingPostProps) {
+  const handlePress = () => {
+    
+  
+
+    // ✅ Navigate to PostDetailsPage with params
+    router.push({
+      pathname: "../posts/[id]", // or your actual route path
+      params: {
+        id: post.id,
+        authorName: post.authorName,
+        timeAgo: post.timeAgo,
+        text: post.text,
+        thumbnail:
+          typeof post.thumbnail === "number"
+            ? "" // local image (skip)
+            : (post.thumbnail as any)?.uri ?? "",
+        likes: String(post.likes),
+        commentsCount: String(post.comments),
+      },
+    });
+  };
+
   return (
-    <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={() => onPress?.(post)}
-      style={styles.postCard}
-    >
+    <TouchableOpacity activeOpacity={0.8} onPress={handlePress} style={styles.postCard}>
       {/* Top Row */}
       <View style={styles.metaRow}>
         <View style={styles.metaLeft}>
@@ -38,7 +57,7 @@ export default function TrendingPost({ post, onPress }: TrendingPostProps) {
         <Text style={styles.time}>{post.timeAgo}</Text>
       </View>
 
-      {/* Body Row - text, actions, thumbnail */}
+      {/* Body Row */}
       <View style={styles.bodyRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.postText}>{post.text}</Text>
@@ -46,37 +65,25 @@ export default function TrendingPost({ post, onPress }: TrendingPostProps) {
           <View style={styles.actionsRow}>
             <View style={styles.actionGroup}>
               <Text style={styles.likes}>{post.likes}</Text>
-              <MaterialIcons
-                name="favorite-border"
-                size={16}
-                color="#E53935"
-              />
+              <MaterialIcons name="favorite-border" size={16} color="#E53935" />
             </View>
             <View style={styles.actionGroup}>
               <Text style={styles.comments}>{post.comments}</Text>
-              <MaterialIcons
-                name="chat-bubble-outline"
-                size={16}
-                color="#F2C200"
-              />
+              <MaterialIcons name="chat-bubble-outline" size={16} color="#F2C200" />
             </View>
           </View>
         </View>
 
         {post.thumbnail && (
-          <Image
-            source={post.thumbnail}
-            style={styles.thumb}
-            resizeMode="cover"
-          />
+          <Image source={post.thumbnail} style={styles.thumb} resizeMode="cover" />
         )}
       </View>
 
-      {/* Divider */}
       <View style={styles.divider} />
     </TouchableOpacity>
   );
 }
+
 
 const AVATAR_SIZE = moderateScale(28);
 const THUMB = {

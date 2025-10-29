@@ -98,48 +98,13 @@ export default function Index() {
 
 
 <TrendingPosts
- posts={trendingPosts}
- onPressViewAll={() => console.log("View All Trending tapped")}
- onPressPost={(post) => {
- router.push({
-   pathname: "/posts/[id]",
-   params: {
-     id: String(post.id),
-     authorName: post.authorName,
-     timeAgo: post.timeAgo,
-     text: post.text,
-     thumbnail: post.thumbnail
-       ? (typeof post.thumbnail === "number"
-           ? Image.resolveAssetSource(post.thumbnail).uri
-           : post.thumbnail)
-       : "",
-    images: post.thumbnail
- ? JSON.stringify([
-     typeof post.thumbnail === "number"
-       ? Image.resolveAssetSource(post.thumbnail).uri
-       : post.thumbnail,
-   ])
- : "[]",
-
-
-     likes: String(post.likes ?? 0),
-     commentsCount: String(post.comments ?? 0),
-
-
-    
-profileImage: post.profileImage
- ? (typeof post.profileImage === "number"
-     ? Image.resolveAssetSource(post.profileImage).uri
-     : post.profileImage)
- : "",
-
-
-   },
- });
-}}
-
-
+  posts={trendingPosts}
+  onPressViewAll={() => console.log("View All Trending tapped")}
 />
+
+
+
+
 
 
 

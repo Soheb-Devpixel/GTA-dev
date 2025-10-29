@@ -9,7 +9,7 @@ type TrendingPostsProps = {
   title?: string;         // ✅ optional title
   subtitle?: string;      // ✅ optional subtitle
   onPressViewAll?: () => void;
-  onPressPost?: (post: Post) => void;
+ 
 };
 
 export default function TrendingPosts({
@@ -17,7 +17,7 @@ export default function TrendingPosts({
   title = "Trending Posts",             // ✅ default fallback
   subtitle = "Checkout the trending posts", // ✅ default fallback
   onPressViewAll,
-  onPressPost,
+  
 }: TrendingPostsProps) {
   return (
     <View style={styles.container}>
@@ -44,7 +44,7 @@ export default function TrendingPosts({
   keyExtractor={(item) => String(item.id)}
   scrollEnabled={false}
   renderItem={({ item }) => (
-    <TrendingPost post={item} onPress={() => onPressPost?.(item)} />
+    <TrendingPost post={item}  />
   )}
 />
 
