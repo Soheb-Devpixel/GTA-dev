@@ -11,6 +11,9 @@ import {
 import Octicons from "@expo/vector-icons/Octicons";
 import { MaterialIcons } from "@expo/vector-icons";
 import { usePathname,useRouter } from "expo-router";
+import { router } from "expo-router";
+
+
 
 import {
   horizontalScale,
@@ -19,7 +22,7 @@ import {
 } from "../../theme/Metrics";
 import { useHeaderTopPadding, getDeviceSafeAreaAdjustment } from "../../utils/safeAreaUtils";
 
-const router = useRouter();
+// const router = useRouter();
 
 type HeaderProps = {
   location?: string;
@@ -99,13 +102,20 @@ export default function Header({
           )}
         </TouchableOpacity>
 
-          <TouchableOpacity style={styles.avatarContainer}>
-            {isUserLoggedIn && avatar ? (
-              <Image source={{ uri: avatar }} style={styles.profileImage} />
-            ) : (
-              <MaterialIcons name="person" size={26} color="#888" />
-            )}
-          </TouchableOpacity>
+     {/* 👤 Profile Icon */}
+<TouchableOpacity onPress={() => router.push("/profile")}>
+  <View style={styles.avatarContainer}>
+    {isUserLoggedIn && avatar ? (
+      <Image source={{ uri: avatar }} style={styles.profileImage} />
+    ) : (
+      <MaterialIcons name="person" size={26} color="#888" />
+    )}
+  </View>
+</TouchableOpacity>
+
+
+
+
         </View>
       </View>
     </View>

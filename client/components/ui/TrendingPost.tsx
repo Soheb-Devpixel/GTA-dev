@@ -27,24 +27,37 @@ type TrendingPostProps = {
 };
 
 export default function TrendingPost({ post }: TrendingPostProps) {
-  const handlePress = () => {
-    // ✅ Navigate to PostDetailsPage with params
-    router.push({
-      pathname: "../posts/[id]", // or your actual route path
-      params: {
-        id: post.id,
-        authorName: post.authorName,
-        timeAgo: post.timeAgo,
-        text: post.text,
-        thumbnail:
-          typeof post.thumbnail === "number"
-            ? "" // local image (skip)
-            : (post.thumbnail as any)?.uri ?? "",
-        likes: String(post.likes),
-        commentsCount: String(post.comments),
-      },
-    });
-  };
+
+const handlePress = () => {
+  let thumbnailUri = "";
+
+  if (typeof post.thumbnail === "number") {
+    thumbnailUri = Image.resolveAssetSource(post.thumbnail).uri;
+  } else if (typeof post.thumbnail === "string") {
+    thumbnailUri = post.thumbnail;
+  } else if (
+    typeof post.thumbnail === "object" &&
+    post.thumbnail !== null &&
+    "uri" in post.thumbnail
+  ) {
+    thumbnailUri = (post.thumbnail as any).uri;
+  }
+
+  router.push({
+    pathname: "../posts/[id]",
+    params: {
+      id: String(post.id),
+      authorName: post.authorName,
+      timeAgo: post.timeAgo,
+      text: post.text,
+      thumbnail: thumbnailUri,
+      images: JSON.stringify(post.images || []),   // ✅ send as JSON string
+      likes: String(post.likes),
+      commentsCount: String(post.comments),
+    },
+  });
+};
+
 
   const hasImages = (post.images?.length ?? 0) > 0;
   const imageSource = hasImages

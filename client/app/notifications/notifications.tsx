@@ -9,6 +9,11 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, useNavigation } from "expo-router";
+import {
+  horizontalScale,
+  verticalScale,
+  moderateScale,
+} from "../../theme/Metrics";
 
 type NotificationType = "posts" | "likes" | "comments" | "events" | "donations";
 
@@ -21,7 +26,6 @@ interface Notification {
   type: NotificationType;
   date?: string;
 }
-
 
 const allNotifications: Notification[] = [
   {
@@ -36,6 +40,7 @@ const allNotifications: Notification[] = [
   {
     id: "2",
     title: "Progress Reported: Building Old Age Home Gachibowli",
+    
     icon: "document-outline",
     thumb: "https://picsum.photos/201/200",
     type: "posts",
@@ -63,49 +68,9 @@ const allNotifications: Notification[] = [
     avatar: "https://randomuser.me/api/portraits/women/25.jpg",
     type: "donations",
   },
-  {
-  id: "6",
-    title: "Sharvil Kotian and 23 others have liked your post @GTA Sports",
-    icon: "heart-outline",
-    avatar: "https://randomuser.me/api/portraits/men/32.jpg",
-    thumb: "https://picsum.photos/200/200",
-    type: "likes",
-    date: "2025-10-24T08:00:00",
-  },
-  {
-    id: "7",
-    title: "Progress Reported: Building Old Age Home Gachibowli",
-    icon: "document-outline",
-    thumb: "https://picsum.photos/201/200",
-    type: "posts",
-    date: "2025-10-23T12:00:00",
-  },
-  {
-    id: "8",
-    title: "You joined GTA Real Estate group",
-    icon: "checkmark-circle-outline",
-    type: "events",
-    date: "2025-10-18T10:00:00",
-  },
-  {
-    id: "9",
-    title: "Alex commented on your post @Community Meet",
-    icon: "chatbubble-outline",
-    avatar: "https://randomuser.me/api/portraits/men/45.jpg",
-    type: "comments",
-    date: "2025-10-24T14:00:00",
-  },
-  {
-    id: "10",
-    title: "Mary donated to your campaign",
-    icon: "gift-outline",
-    avatar: "https://randomuser.me/api/portraits/women/25.jpg",
-    type: "donations",
-  },
-  
 ];
 
-
+// 🕒 Format relative time
 function getRelativeTime(dateString?: string): string {
   if (!dateString) return "";
   const now = new Date();
@@ -121,6 +86,7 @@ function getRelativeTime(dateString?: string): string {
   return then.toLocaleDateString();
 }
 
+// 📅 Categorize notifications
 function categorizeNotifications(notifications: Notification[]) {
   const today = new Date();
   const todayList: Notification[] = [];
@@ -131,18 +97,15 @@ function categorizeNotifications(notifications: Notification[]) {
     const itemDate = notif.date ? new Date(notif.date) : new Date();
     const diffDays = (today.getTime() - itemDate.getTime()) / (1000 * 3600 * 24);
 
-    if (diffDays < 1) {
-      todayList.push(notif);
-    } else if (diffDays < 7) {
-      thisWeekList.push(notif);
-    } else if (diffDays < 14) {
-      lastWeekList.push(notif);
-    }
+    if (diffDays < 1) todayList.push(notif);
+    else if (diffDays < 7) thisWeekList.push(notif);
+    else if (diffDays < 14) lastWeekList.push(notif);
   });
 
   return { todayList, thisWeekList, lastWeekList };
 }
 
+// 📊 Count by type
 function countByType(notifications: Notification[]) {
   const counts: Record<NotificationType, number> = {
     posts: 0,
@@ -151,16 +114,42 @@ function countByType(notifications: Notification[]) {
     events: 0,
     donations: 0,
   };
-  notifications.forEach((notif) => {
-    counts[notif.type]++;
-  });
+  notifications.forEach((n) => (counts[n.type] += 1));
   return counts;
 }
 
-
+// 🔘 NotificationItem
 function NotificationItem({ item }: { item: Notification }) {
+  const handlePress = () => {
+    if (item.type === "posts") {
+      console.log("Redirecting to post:", item.id);
+      router.push({
+        pathname: "/posts/[id]",
+        params: {
+          id: item.id,
+          authorName: "GTA Admin",
+          text: item.title,
+          thumbnail: item.thumb || "https://picsum.photos/seed/default/400/300",
+          likes: 45,
+          commentsCount: 10,
+          timeAgo: "6d ago",
+          profileImage: "https://randomuser.me/api/portraits/men/45.jpg",
+        },
+      });
+    } else {
+      console.log("Not clickable:", item.type);
+    }
+  };
+
   return (
-    <View style={styles.itemContainer}>
+    <TouchableOpacity
+      style={[
+        styles.itemContainer,
+        item.type !== "posts" && { opacity: 0.9 },
+      ]}
+      onPress={handlePress}
+      activeOpacity={item.type === "posts" ? 0.8 : 1}
+    >
       <View style={styles.left}>
         {item.avatar ? (
           <Image source={{ uri: item.avatar }} style={styles.avatar} />
@@ -171,7 +160,7 @@ function NotificationItem({ item }: { item: Notification }) {
                 ? (item.icon as any)
                 : "notifications-outline"
             }
-            size={24}
+            size={moderateScale(24)}
             color="#EA2934"
           />
         )}
@@ -183,10 +172,9 @@ function NotificationItem({ item }: { item: Notification }) {
       </View>
 
       {item.thumb && <Image source={{ uri: item.thumb }} style={styles.thumb} />}
-    </View>
+    </TouchableOpacity>
   );
 }
-
 
 export default function NotificationsPage() {
   const navigation = useNavigation();
@@ -196,24 +184,19 @@ export default function NotificationsPage() {
   }, [navigation]);
 
   const [activeTab, setActiveTab] = useState<string>("all");
-  const sanitizedNotifications = allNotifications.map((n) => ({
+  const sanitized = allNotifications.map((n) => ({
     ...n,
     date: n.date || new Date().toISOString(),
   }));
 
   const { todayList, thisWeekList, lastWeekList } =
-    categorizeNotifications(sanitizedNotifications);
+    categorizeNotifications(sanitized);
 
-  const totalNotifications = sanitizedNotifications.length;
-  const counts = useMemo(
-    () => countByType(sanitizedNotifications),
-    [sanitizedNotifications]
-  );
+  const totalNotifications = sanitized.length;
+  const counts = useMemo(() => countByType(sanitized), [sanitized]);
 
-  const filterNotifications = (data: Notification[]) => {
-    if (activeTab === "all") return data;
-    return data.filter((n) => n.type === activeTab);
-  };
+  const filterNotifications = (data: Notification[]) =>
+    activeTab === "all" ? data : data.filter((n) => n.type === activeTab);
 
   const filteredToday = useMemo(
     () => filterNotifications(todayList),
@@ -235,26 +218,28 @@ export default function NotificationsPage() {
     { key: "events", label: "Events", count: counts.events },
     { key: "donations", label: "Donations", count: counts.donations },
   ];
-   
+
   return (
-    
     <View style={styles.container}>
-    
+      {/* 🔙 Header */}
       <View style={styles.headerContainer}>
-        
         <TouchableOpacity onPress={() => router.back()}>
-          <Ionicons name="chevron-back" size={24} color="#000" style={styles.backIcon}/>
+          <Ionicons
+            name="chevron-back"
+            size={moderateScale(24)}
+            color="#000"
+            style={styles.backIcon}
+          />
         </TouchableOpacity>
-        
         <Text style={styles.headerTitle}>
           Notifications ({totalNotifications})
         </Text>
-       
- 
-        <View style={{ width: 24 }} />
+        <View style={{ width: horizontalScale(24) }} />
       </View>
-       <View style={styles.shadowDivider} />
 
+      <View style={styles.shadowDivider} />
+
+      {/* Tabs */}
       <View style={styles.tabsContainer}>
         <Text style={styles.filterText}>Filter through your notifications</Text>
         <ScrollView
@@ -280,7 +265,10 @@ export default function NotificationsPage() {
               onPress={() => setActiveTab(tab.key)}
             >
               <Text
-                style={[styles.tabText, activeTab === tab.key && styles.activeText]}
+                style={[
+                  styles.tabText,
+                  activeTab === tab.key && styles.activeText,
+                ]}
               >
                 {tab.label} ({tab.count})
               </Text>
@@ -288,40 +276,36 @@ export default function NotificationsPage() {
           ))}
         </ScrollView>
       </View>
-     
-<View style={styles.shadowDivider} />
 
+      <View style={styles.shadowDivider} />
 
-     
+      {/* List */}
       <View style={styles.listContainer}>
         <ScrollView showsVerticalScrollIndicator={false}>
           {filteredToday.length > 0 && (
             <>
               <Text style={styles.section}>Today</Text>
-              {filteredToday.map((item) => (
-                <NotificationItem key={item.id} item={item} />
+              {filteredToday.map((i) => (
+                <NotificationItem key={i.id} item={i} />
               ))}
             </>
           )}
-
           {filteredThisWeek.length > 0 && (
             <>
               <Text style={styles.section}>This Week</Text>
-              {filteredThisWeek.map((item) => (
-                <NotificationItem key={item.id} item={item} />
+              {filteredThisWeek.map((i) => (
+                <NotificationItem key={i.id} item={i} />
               ))}
             </>
           )}
-
           {filteredLastWeek.length > 0 && (
             <>
               <Text style={styles.section}>Last Week</Text>
-              {filteredLastWeek.map((item) => (
-                <NotificationItem key={item.id} item={item} />
+              {filteredLastWeek.map((i) => (
+                <NotificationItem key={i.id} item={i} />
               ))}
             </>
           )}
-
           {filteredToday.length === 0 &&
             filteredThisWeek.length === 0 &&
             filteredLastWeek.length === 0 && (
@@ -333,101 +317,101 @@ export default function NotificationsPage() {
   );
 }
 
-
+// 🎨 Styles
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
+  container: { flex: 1, backgroundColor: "#fff" },
 
-  
   headerContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 5,
-    paddingBottom: 20,
+    paddingHorizontal: horizontalScale(16),
+    paddingTop: verticalScale(5),
+    paddingBottom: verticalScale(20),
   },
-  headerTitle: { fontSize: 18, fontWeight: "700", paddingTop: 70 , paddingRight: 50, paddingLeft:65, },
+  headerTitle: {
+    fontSize: moderateScale(18),
+    fontWeight: "700",
+    paddingTop: verticalScale(70),
+    paddingRight: horizontalScale(50),
+    paddingLeft: horizontalScale(65),
+  },
 
-  
   tabsContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    paddingTop: 15,
+    paddingHorizontal: horizontalScale(16),
+    paddingBottom: verticalScale(10),
+    paddingTop: verticalScale(15),
   },
   filterText: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#555",
-    marginBottom: 8,
+    marginBottom: verticalScale(8),
   },
-  tabScrollContent: { paddingVertical: 8 },
+  tabScrollContent: { paddingVertical: verticalScale(8) },
   tab: {
     backgroundColor: "#f2f2f2",
-    borderRadius: 18,
-    height: 36,
-    paddingHorizontal: 14,
-    marginRight: 8,
+    borderRadius: moderateScale(18),
+    height: verticalScale(36),
+    paddingHorizontal: horizontalScale(14),
+    marginRight: horizontalScale(8),
     alignItems: "center",
     justifyContent: "center",
   },
-  activeTab: {
-    backgroundColor: "#de1919ff",
-  },
+  activeTab: { backgroundColor: "#EA2934" },
   tabText: {
-    fontSize: 14,
+    fontSize: moderateScale(14),
     color: "#333",
     fontWeight: "500",
   },
   activeText: { color: "#fff" },
 
-  
-  listContainer: {
-    flex: 1,
-    paddingHorizontal: 16,
-  },
+  listContainer: { flex: 1, paddingHorizontal: horizontalScale(16) },
   section: {
-    fontSize: 15,
+    fontSize: moderateScale(15),
     fontWeight: "600",
-    marginVertical: 10,
+    marginVertical: verticalScale(10),
     color: "#555",
   },
   itemContainer: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    paddingVertical: verticalScale(10),
+    paddingHorizontal: horizontalScale(8),
     borderBottomWidth: 0.8,
     borderBottomColor: "#eee",
   },
-  left: { marginRight: 12 },
-  avatar: { width: 40, height: 40, borderRadius: 20 },
+  left: { marginRight: horizontalScale(12) },
+  avatar: {
+    width: moderateScale(40),
+    height: moderateScale(40),
+    borderRadius: moderateScale(20),
+  },
   middle: { flex: 1 },
-  title: { fontSize: 14, color: "#000", fontWeight: "500" },
-  time: { fontSize: 12, color: "#808080", marginTop: 2 },
-  thumb: { width: 40, height: 40, borderRadius: 6, marginLeft: 10 },
+  title: { fontSize: moderateScale(14), color: "#000", fontWeight: "500" },
+  time: { fontSize: moderateScale(12), color: "#808080", marginTop: verticalScale(2) },
+  thumb: {
+    width: moderateScale(40),
+    height: moderateScale(40),
+    borderRadius: moderateScale(6),
+    marginLeft: horizontalScale(10),
+  },
   emptyState: {
     textAlign: "center",
-    marginTop: 40,
-    fontSize: 14,
+    marginTop: verticalScale(40),
+    fontSize: moderateScale(14),
     color: "#808080",
   },
   backIcon: {
-  paddingVertical: 8,             
-  paddingRight: 1,
-  paddingLeft:-1,  
-  paddingTop:73,
-  paddingBottom:-35,              
-},
-shadowDivider: {
-  height: 1,
-  backgroundColor: "#E5E5E5",
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.15,
-  shadowRadius: 2,
-  elevation: 3, 
-},
-
+    paddingVertical: verticalScale(8),
+    paddingTop: verticalScale(73),
+  },
+  shadowDivider: {
+    height: verticalScale(1),
+    backgroundColor: "#E5E5E5",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 3,
+  },
 });

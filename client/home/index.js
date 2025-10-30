@@ -10,6 +10,7 @@ import Header from "@components/ui/Header";
 import { router } from "expo-router";
 
 
+
 export default function Index() {
  const events = [
    { id: 1, image: require("@/assets/images/gta1.jpg"), title: "World Mega Convention 2025 ", venue: "Akshaya Convention", location: "Hyderabad", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
@@ -23,37 +24,81 @@ export default function Index() {
 
 
 
- const trendingPosts = [
-   {
-     id: 1,
-     authorName: "Abhi Kankanala",
-     timeAgo: "2d ago",
-     text: "Volleyball is rising, and so are we. Let’s fly!",
-     thumbnail: require("@/assets/images/gta3.jpg"),
-     likes: 12,
-     comments: 4,
-   },
-   {
-     id: 2,
-     authorName: "Sharvil Kotian",
-     timeAgo: "6d ago",
-     text:
-       "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
-     likes: 2,
-     comments: 1,
-   },
-   {
-     id: 3,
-     authorName: "Naresh Daravath",
-     timeAgo: "1d ago",
-     text:
-       "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
+//  const trendingPosts = [
+//    {
+//      id: 1,
+//      authorName: "Abhi Kankanala",
+//      timeAgo: "2d ago",
+//      text: "Volleyball is rising, and so are we. Let’s fly!",
+//      thumbnail: require("@/assets/images/gta3.jpg"),
+//      likes: 12,
+//      comments: 4,
+//    },
+//    {
+//      id: 2,
+//      authorName: "Sharvil Kotian",
+//      timeAgo: "6d ago",
+//      text:
+//        "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
+//      likes: 2,
+//      comments: 1,
+//    },
+//    {
+//      id: 3,
+//      authorName: "Naresh Daravath",
+//      timeAgo: "1d ago",
+//      text:
+//        "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
 
 
-     likes: 2,
-     comments: 1,
-   },
- ];
+//      likes: 2,
+//      comments: 1,
+//    },
+//  ];
+
+const trendingPosts = [
+  {
+    id: 1,
+    authorName: "Abhi Kankanala",
+    timeAgo: "2d ago",
+    text: "Volleyball is rising, and so are we. Let’s fly!",
+    thumbnail: Image.resolveAssetSource(require("@/assets/images/gta3.jpg")).uri,
+    images: [
+      Image.resolveAssetSource(require("@/assets/images/gta3.jpg")).uri,
+      Image.resolveAssetSource(require("@/assets/images/gta1.jpg")).uri,
+      Image.resolveAssetSource(require("@/assets/images/gta4.jpg")).uri,
+    ],
+    likes: 12,
+    comments: 4,
+  },
+  {
+    id: 2,
+    authorName: "Sharvil Kotian",
+    timeAgo: "6d ago",
+    text: "First time trying volleyball…",
+    thumbnail: Image.resolveAssetSource(require("@/assets/images/gta1.jpg")).uri,
+    images: [
+      Image.resolveAssetSource(require("@/assets/images/gta1.jpg")).uri,
+      //Image.resolveAssetSource(require("@/assets/images/gta2.jpeg")).uri,
+    ],
+    likes: 2,
+    comments: 1,
+  },
+  {
+    id: 3,
+    authorName: "Naresh Daravath",
+    timeAgo: "1d ago",
+    text: "Energy. Teamwork. Game on!",
+    thumbnail: Image.resolveAssetSource(require("@/assets/images/gta4.jpg")).uri,
+    images: [
+      Image.resolveAssetSource(require("@/assets/images/gta4.jpg")).uri,
+      Image.resolveAssetSource(require("@/assets/images/gta3.jpg")).uri,
+    ],
+    likes: 5,
+    comments: 3,
+  },
+];
+
  const initiatives = [
    {
      id: 1,
