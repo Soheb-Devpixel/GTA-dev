@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
   },
   highlight: {
     color: "#EA2934",
-    fontWeight: "",
+    fontWeight: "600",
   },
 });

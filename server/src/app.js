@@ -1,18 +1,12 @@
+// src/app.js
 import express from "express";
-import dotenv from "dotenv";
 import cors from "cors";
 import morgan from "morgan";
+import dotenv from "dotenv";
+import { db } from "./config/firebase.js"; // ✅ db = admin.database()
 
-// Routes
+import "./config/firebase.js"; // Firebase init
 import authRoutes from "./routes/authRoutes.js";
-import groupRoutes from "./routes/groupRoutes.js";
-import postRoutes from "./routes/postRoutes.js";
-import eventRoutes from "./routes/eventRoutes.js";
-import campaignRoutes from "./routes/campaignRoutes.js";
-
-// Middlewares
-import { authenticate } from "./middlewares/authMiddleware.js";
-import { errorHandler } from "./middlewares/errorHandler.js";
 
 dotenv.config();
 
@@ -24,16 +18,30 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
 
+// ========== TEST CONNECTION (Realtime DB) ==========
+app.get("/test-db", async (req, res) => {
+  try {
+    const ref = db.ref("test").push();
+    await ref.set({
+      message: "✅ Hello from Realtime Database",
+      timestamp: Date.now(),
+    });
+
+    console.log("✅ Test data written to Realtime DB");
+    res.json({ success: true, id: ref.key });
+  } catch (err) {
+    console.error("❌ Realtime DB test failed:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ========== BASE ROUTE ==========
 app.get("/", (req, res) => {
   res.json({
-    message: "🌍 GTA API is running successfully!",
+    message: "🌍 GTA API is running successfully with Realtime Database!",
     endpoints: {
+      test: "/test-db",
       auth: "/api/auth",
-      groups: "/api/groups",
-      posts: "/api/posts",
-      events: "/api/events",
-      campaigns: "/api/campaigns",
     },
   });
 });
@@ -41,13 +49,5 @@ app.get("/", (req, res) => {
 // ========== ROUTES ==========
 app.use("/api/auth", authRoutes);
 
-// Protected routes (require token)
-app.use("/api/groups", authenticate, groupRoutes);
-app.use("/api/posts", authenticate, postRoutes);
-app.use("/api/events", eventRoutes);
-app.use("/api/campaigns", campaignRoutes);
-
-// ========== ERROR HANDLER ==========
-app.use(errorHandler);
-
+// ========== EXPORT ==========
 export default app;
