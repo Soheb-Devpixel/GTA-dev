@@ -2,13 +2,11 @@
 import express from "express";
 import cors from "cors";
 import morgan from "morgan";
-import dotenv from "dotenv";
-import { db } from "./config/firebase.js"; // ✅ db = admin.database()
 
-import "./config/firebase.js"; // Firebase init
+import usersRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import userGroupsRoutes from "./routes/userGroupsRoutes.js";
 
-dotenv.config();
 
 const app = express();
 
@@ -17,23 +15,6 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
-
-// ========== TEST CONNECTION (Realtime DB) ==========
-app.get("/test-db", async (req, res) => {
-  try {
-    const ref = db.ref("test").push();
-    await ref.set({
-      message: "✅ Hello from Realtime Database",
-      timestamp: Date.now(),
-    });
-
-    console.log("✅ Test data written to Realtime DB");
-    res.json({ success: true, id: ref.key });
-  } catch (err) {
-    console.error("❌ Realtime DB test failed:", err);
-    res.status(500).json({ error: err.message });
-  }
-});
 
 // ========== BASE ROUTE ==========
 app.get("/", (req, res) => {
@@ -48,6 +29,7 @@ app.get("/", (req, res) => {
 
 // ========== ROUTES ==========
 app.use("/api/auth", authRoutes);
-
+app.use("/api/users", usersRoutes);
+app.use("/api/userGroups", userGroupsRoutes)
 // ========== EXPORT ==========
 export default app;

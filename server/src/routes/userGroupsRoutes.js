@@ -1,0 +1,20 @@
+import express from "express";
+import {
+  getAllUserGroups,
+  getGroupsByUser,
+  getSingleUserGroup,
+  addGroupForUser,
+  updateUserGroup,
+  deleteUserGroup,
+} from "../controllers/userGroupsController.js";
+
+const router = express.Router();
+
+router.get("/", getAllUserGroups);
+router.get("/:userId", getGroupsByUser);
+router.get("/:userId/:groupId", getSingleUserGroup);
+router.post("/:userId", addGroupForUser);
+router.put("/:userId/:groupId", updateUserGroup);
+router.delete("/:userId/:groupId", deleteUserGroup);
+
+export default router;
