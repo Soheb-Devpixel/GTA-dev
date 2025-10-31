@@ -6,6 +6,11 @@ import morgan from "morgan";
 import usersRoutes from "./routes/userRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import userGroupsRoutes from "./routes/userGroupsRoutes.js";
+import groupsRoutes from "./routes/groupsRoutes.js";
+import eventsRoutes from "./routes/eventRoutes.js";
+import charityRoutes from "./routes/charityRoutes.js";
+
+
 
 
 const app = express();
@@ -31,5 +36,8 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/userGroups", userGroupsRoutes)
+app.use("/api/groups", groupsRoutes)
+app.use("/api/events", eventsRoutes);
+app.use("/api/charity", charityRoutes);
 // ========== EXPORT ==========
 export default app;

@@ -1,25 +1,36 @@
+// src/routes/eventRoutes.js
 import express from "express";
 import {
-  getEvents,
-  getEvent,
+  getAllEvents,
+  getEventById,
   createEvent,
   updateEvent,
   deleteEvent,
-  getAttendees,
-  addAttendee,
-  removeAttendee,
+  getEventAttendees,
+  addEventAttendee,
+  removeEventAttendee,
+  getUpcomingEvents,
+  searchEvents,
 } from "../controllers/eventController.js";
 
 const router = express.Router();
 
-router.get("/", getEvents);
-router.get("/:id", getEvent);
-router.post("/", createEvent);
-router.put("/:id", updateEvent);
-router.delete("/:id", deleteEvent);
+// list
+router.get("/", getAllEvents);
+router.get("/upcoming", getUpcomingEvents);
+router.get("/search", searchEvents);
 
-router.get("/:id/attendees", getAttendees);
-router.post("/:id/attendees", addAttendee);
-router.delete("/:id/attendees/:user_id", removeAttendee);
+// one
+router.get("/:eventId", getEventById);
+
+// create / update / delete
+router.post("/", createEvent);
+router.put("/:eventId", updateEvent);
+router.delete("/:eventId", deleteEvent);
+
+// attendees
+router.get("/:eventId/attendees", getEventAttendees);
+router.post("/:eventId/attendees", addEventAttendee);
+router.delete("/:eventId/attendees/:userId", removeEventAttendee);
 
 export default router;
