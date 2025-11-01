@@ -89,6 +89,55 @@ export const updateUserGroup = async (req, res) => {
   }
 };
 
+// 🔹 Add multiple users and their groups
+export const addMultipleUsersGroups = async (req, res) => {
+  try {
+    const { users } = req.body;
+
+    if (!Array.isArray(users) || users.length === 0) {
+      return res.status(400).json({ error: "Users array is required" });
+    }
+
+    const batch = db.batch();
+
+    users.forEach(user => {
+      if (!user.userId || !Array.isArray(user.groups)) return;
+
+      // 1️⃣ Create the user document first (even if empty)
+      const userDocRef = db.collection("UserGroups").doc(user.userId);
+      batch.set(
+        userDocRef,
+        {
+          createdAt: new Date().toISOString(),
+          totalGroups: user.groups.length,
+        },
+        { merge: true } // safe if doc already exists
+      );
+
+      // 2️⃣ Add all groups under that user
+      const userGroupsRef = userDocRef.collection("Groups");
+
+      user.groups.forEach(group => {
+        const groupRef = userGroupsRef.doc(group.groupId || db.collection("_").doc().id);
+        batch.set(groupRef, {
+          joinedDate: group.joinedDate || new Date().toISOString(),
+          status: group.status || "active",
+          favorate: group.favorate || false,
+        });
+      });
+    });
+
+    await batch.commit();
+
+    res.status(201).json({ message: "✅ Users and their groups added successfully" });
+  } catch (err) {
+    console.error("❌ Error adding users and groups:", err);
+    res.status(500).json({ error: err.message });
+  }
+};
+
+
+
 // 🔹 Delete a user–group document
 export const deleteUserGroup = async (req, res) => {
   try {
@@ -97,6 +146,58 @@ export const deleteUserGroup = async (req, res) => {
       .collection("Groups").doc(groupId).delete();
     res.status(200).json({ message: "Group removed from user" });
   } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+
+
+
+// 🔹 Bulk insert requested groups for each user
+export const addUserRequestedGroups = async (req, res) => {
+  try {
+    const { users } = req.body;
+
+    if (!Array.isArray(users) || users.length === 0) {
+      return res.status(400).json({ error: "Users array is required" });
+    }
+
+    const batch = db.batch();
+
+    for (const user of users) {
+      if (!user.userId || !Array.isArray(user.requestedGroups)) continue;
+
+      const userRef = db.collection("UserGroups").doc(user.userId);
+
+      // ensure user doc exists
+      batch.set(
+        userRef,
+        {
+          createdAt: user.createdAt || new Date().toISOString(),
+          totalGroups: user.totalGroups || 0,
+        },
+        { merge: true }
+      );
+
+      // create subcollection: RequestedGroups
+      const requestedGroupsRef = userRef.collection("RequestedGroups");
+
+      for (const reqGroup of user.requestedGroups) {
+        const groupRef = requestedGroupsRef.doc(reqGroup.groupId);
+
+        batch.set(groupRef, {
+          approvedBy: reqGroup.approvedBy || "admin",
+          requestedDate: reqGroup.requestedDate || new Date().toISOString(),
+          status: reqGroup.status || "pending",
+        });
+      }
+    }
+
+    await batch.commit();
+
+    res.status(201).json({ message: "✅ Requested groups added successfully for users" });
+  } catch (err) {
+    console.error("❌ Error adding requested groups:", err);
     res.status(500).json({ error: err.message });
   }
 };

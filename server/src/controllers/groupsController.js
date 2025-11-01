@@ -177,3 +177,65 @@ export const deleteGroupMember = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+
+
+
+export const loadGroupsWithMembers = async (req, res) => {
+  try {
+    const { groups } = req.body;
+
+    if (!Array.isArray(groups) || groups.length === 0) {
+      return res.status(400).json({ error: "Groups array is required" });
+    }
+
+    const batch = db.batch();
+
+    for (const group of groups) {
+      const groupRef = db.collection("Groups").doc(group.groupId);
+
+      // Common fields for all groups
+      const baseData = {
+        groupName: group.groupName,
+        createdBy: group.createdBy || "systemAdmin",
+        createdDate: group.createdDate || new Date().toISOString(),
+        description: group.description || "",
+        country: group.country || "",
+        geo: group.geo || { latitude: 0, longitude: 0 },
+        groupImageUrl: group.groupImageUrl || "",
+        joinPolicy: group.joinPolicy || "open",
+        membersCount: group.members?.length || 0,
+        visibility: group.visibility || "public",
+        status: group.status || "active",
+      };
+
+      // Extra fields for private groups
+      if (group.visibility === "private") {
+        baseData.adminIds = group.adminIds || [];
+        baseData.approvedBy = group.approvedBy || "admin";
+        baseData.approvedDate = group.approvedDate || new Date().toISOString();
+      }
+
+      // 1️⃣ Create the group doc
+      batch.set(groupRef, baseData);
+
+      // 2️⃣ Add members subcollection
+      if (Array.isArray(group.members)) {
+        for (const member of group.members) {
+          const memberRef = groupRef.collection("members").doc(member.memberId);
+          batch.set(memberRef, {
+            joinedDate: member.joinedDate || new Date().toISOString(),
+            role: member.role || "member",
+            status: member.status || "active",
+          });
+        }
+      }
+    }
+
+    await batch.commit();
+    res.status(201).json({ message: "✅ Groups (public + private) loaded successfully" });
+  } catch (err) {
+    console.error("❌ Error loading groups:", err);
+    res.status(500).json({ error: err.message });
+  }
+};

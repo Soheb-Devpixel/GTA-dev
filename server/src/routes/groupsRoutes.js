@@ -10,11 +10,13 @@ import {
   addGroupMember,
   updateGroupMember,
   deleteGroupMember,
+  loadGroupsWithMembers
 } from "../controllers/groupsController.js";
 
 const router = express.Router();
 
 // ---- Groups ----
+router.post("/groupsLoad", loadGroupsWithMembers)
 router.get("/", getAllGroups);
 router.get("/:groupId", getGroupById);
 router.post("/:groupId", createGroup);

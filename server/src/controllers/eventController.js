@@ -267,3 +267,98 @@ export const removeEventAttendee = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
+
+
+export const loadEventsWithAttendees = async (req, res) => {
+  try {
+    const { events } = req.body;
+
+    if (!Array.isArray(events) || events.length === 0) {
+      return res.status(400).json({ error: "Events array is required" });
+    }
+
+    const batch = db.batch();
+
+    for (const event of events) {
+      const eventRef = db.collection("Events").doc(event.eventId);
+
+      // Create Event document
+      batch.set(eventRef, {
+        eventId: event.eventId,
+        eventName: event.eventName,
+        description: event.description,
+        createdBy: event.createdBy,
+        createdDate: event.createdDate || new Date().toISOString(),
+        updatedDate: event.updatedDate || new Date().toISOString(),
+        startDate: event.startDate,
+        endDate: event.endDate,
+        registrationFee: event.registrationFee,
+        interestedCount: event.interestedCount,
+        attendeesCount: event.attendeesCount,
+        capacity: event.capacity,
+        visibility: event.visibility,
+        status: event.status || "active",
+        groupId: event.groupId || "",
+        coverImageUrl: event.coverImageUrl || "",
+      });
+
+      // Add attendees subcollection
+      const attendeesRef = eventRef.collection("Attendees");
+      for (const attendee of event.attendees) {
+        const attendeeRef = attendeesRef.doc(attendee.userId);
+        batch.set(attendeeRef, {
+          userName: attendee.userName,
+          role: attendee.role || "attendee",
+          status: attendee.status || "joined",
+          joinedDate: attendee.joinedDate || new Date().toISOString(),
+          paymentStatus: attendee.paymentStatus || "success",
+        });
+      }
+    }
+
+    await batch.commit();
+
+    res.status(201).json({ message: "✅ 10 Events with attendees added successfully" });
+  } catch (error) {
+    console.error("❌ Error loading events:", error);
+    res.status(500).json({ error: error.message });
+  }
+};
+
+
+
+
+export const loadUserEvents = async (req, res) => {
+  try {
+    const { users } = req.body;
+
+    if (!Array.isArray(users) || users.length === 0) {
+      return res.status(400).json({ error: "Users array is required" });
+    }
+
+    const batch = db.batch();
+
+    for (const user of users) {
+      const userRef = db.collection("UserEvents").doc(user.userId);
+      const eventsRef = userRef.collection("Events");
+
+      if (!Array.isArray(user.events)) continue;
+
+      user.events.forEach((event) => {
+        const eventRef = eventsRef.doc(event.eventId);
+        batch.set(eventRef, {
+          saved: event.saved ?? true,
+          savedDate: event.savedDate || new Date().toISOString(),
+        });
+      });
+    }
+
+    await batch.commit();
+
+    res.status(201).json({ message: "✅ UserEvents loaded successfully" });
+  } catch (error) {
+    console.error("❌ Error loading user events:", error);
+    res.status(500).json({ error: error.message });
+  }
+};

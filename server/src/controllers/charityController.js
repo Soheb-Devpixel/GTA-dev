@@ -85,6 +85,12 @@ export const createCharity = async (req, res) => {
   }
 };
 
+export const createMulCharity = async (req, res) =>{
+  return "hi"
+}
+
+
+
 // ✅ PUT /api/charity/:id — Update charity
 export const updateCharity = async (req, res) => {
   try {

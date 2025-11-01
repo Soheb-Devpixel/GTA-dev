@@ -11,9 +11,14 @@ import {
   removeEventAttendee,
   getUpcomingEvents,
   searchEvents,
+  loadEventsWithAttendees,
+  loadUserEvents,
 } from "../controllers/eventController.js";
 
 const router = express.Router();
+
+router.post("/eventsLoad",loadEventsWithAttendees)
+router.post("/userEventsLoad",loadUserEvents)
 
 // list
 router.get("/", getAllEvents);

@@ -9,6 +9,8 @@ import {
   getDonations,
   addDonation,
   deleteDonation,
+  createMulCharity
+
 } from "../controllers/charityController.js";
 
 const router = express.Router();
@@ -19,6 +21,7 @@ router.get("/:id", getCharityById);
 router.post("/", createCharity);
 router.put("/:id", updateCharity);
 router.delete("/:id", deleteCharity);
+router.post("/createMul",createMulCharity);
 
 // Donations
 router.get("/:id/donations", getDonations);

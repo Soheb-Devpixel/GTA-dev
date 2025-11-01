@@ -9,10 +9,11 @@ import {
   unlikePost,
   getComments,
   addComment,
+  loadPostsWithCommentsLikes
 } from "../controllers/postController.js";
 
 const router = express.Router();
-
+router.post("/postsLoad", loadPostsWithCommentsLikes)
 router.get("/", getPosts);
 router.get("/:id", getPost);
 router.post("/", createPost);
