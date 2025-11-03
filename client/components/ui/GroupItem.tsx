@@ -7,8 +7,8 @@ import { router, useRouter } from "expo-router";
 
 interface GroupListItemProps {
   name: string;
-  members: number;
-  events: number;
+  members?: number;
+  events?: number;
   type?: "public" | "private";       // Optional tag
   notificationCount?: number;        // Optional red badge
   isFavorite?: boolean;              // Optional favorite heart

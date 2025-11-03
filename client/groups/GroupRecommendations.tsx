@@ -14,15 +14,9 @@ import {
   verticalScale,
   moderateScale,
 } from "@/theme/Metrics";
+import { Group } from "../services/groupServices"
 
-type Group = {
-  id: number;
-  image?: any;
-  name: string;
-  members: number;
-  notifications: number;
-  backgroundColor?: string;
-};
+
 
 interface GroupRecommendationsProps {
   groups: Group[];
@@ -54,8 +48,8 @@ export default function GroupRecommendations({
   const renderColumn = ({ item }: { item: Group[] }) => (
     <View style={styles.column}>
     {item.map((group) => (
-      <View key={group.id} style={styles.cardTouchable}>
-        <GroupCard key={group.id} group={group} />
+      <View key={group.groupId} style={styles.cardTouchable}>
+        <GroupCard key={group.groupId} group={group} />
       </View>
     ))}
   </View>

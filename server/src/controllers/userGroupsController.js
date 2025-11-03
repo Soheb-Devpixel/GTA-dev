@@ -201,3 +201,126 @@ export const addUserRequestedGroups = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+
+
+
+// ✅ GET /api/userGroups/:userId
+export const getUserGroups = async (req, res) => {
+  const { userId } = req.params;
+
+  try {
+    const userGroupsRef = db.collection("UserGroups").doc(userId);
+
+    // 1️⃣ Fetch joined groups
+    const joinedGroupsSnap = await userGroupsRef.collection("Groups").get();
+    const joinedGroups = [];
+
+    for (const doc of joinedGroupsSnap.docs) {
+      const groupData = doc.data();
+      const groupRef = await db.collection("Groups").doc(doc.id).get();
+
+      if (groupRef.exists) {
+        const groupInfo = groupRef.data();
+        joinedGroups.push({
+          groupId: doc.id,
+          groupName: groupInfo.groupName || "Unnamed Group",
+          groupImageUrl: groupInfo.groupImageUrl || "",
+          favorite: groupData.favorate || false,
+        });
+      }
+    }
+
+    // 2️⃣ Fetch requested groups
+    const requestedGroupsSnap = await userGroupsRef.collection("RequestedGroups").get();
+    const requestedGroups = [];
+
+    for (const doc of requestedGroupsSnap.docs) {
+      const groupRef = await db.collection("Groups").doc(doc.id).get();
+
+      if (groupRef.exists) {
+        const groupInfo = groupRef.data();
+        requestedGroups.push({
+          groupId: doc.id,
+          groupName: groupInfo.groupName || "Unnamed Group",
+          groupImageUrl: groupInfo.groupImageUrl || "",
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      userId,
+      joinedGroups,
+      requestedGroups,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching user groups:", error);
+    res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
+
+
+
+// ✅ Get requested groups (pending, accepted, rejected)
+export const getRequestedGroups = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const userRef = db.collection("UserGroups").doc(userId);
+    const requestedRef = userRef.collection("RequestedGroups");
+
+    const snapshot = await requestedRef.get();
+
+    if (snapshot.empty) {
+      return res.status(200).json({
+        success: true,
+        userId,
+        requestedGroups: { accepted: [], pending: [], rejected: [] },
+      });
+    }
+
+    // Separate arrays for each status
+    const accepted = [];
+    const pending = [];
+    const rejected = [];
+
+    for (const doc of snapshot.docs) {
+      const data = doc.data();
+      const groupId = doc.id;
+      const status = data.status?.toLowerCase();
+
+      // fetch the main group info
+      const groupDoc = await db.collection("Groups").doc(groupId).get();
+      const groupData = groupDoc.exists ? groupDoc.data() : null;
+
+      const groupInfo = {
+        groupId,
+        groupName: groupData?.groupName || "Unknown Group",
+        groupImageUrl: groupData?.groupImageUrl || "",
+      };
+
+      if (status === "accepted") accepted.push(groupInfo);
+      else if (status === "pending") pending.push(groupInfo);
+      else if (status === "rejected") rejected.push(groupInfo);
+    }
+
+    res.status(200).json({
+      success: true,
+      userId,
+      requestedGroups: {
+        accepted,
+        pending,
+        rejected,
+      },
+    });
+  } catch (error) {
+    console.error("❌ Error fetching requested groups:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch requested groups",
+    });
+  }
+};
+

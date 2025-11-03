@@ -3,21 +3,16 @@ import React from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import {Group} from "../../services/groupServices"
 
-interface Group {
-  id: number;
-  image?: any;
-  name: string;
-  members: number;
-  notifications: number;
-  backgroundColor?: string;
-}
+
 
 export default function GroupCard({ group }: { group: Group }) {
   const router = useRouter();
+  
 
   const handlePress = () => {
-    console.log("🫡 Navigating to group:", group.name);
+    console.log("🫡 Navigating to group:", group.groupName);
     router.push({
       pathname: "../group_screens/[group]",
       params: { group: JSON.stringify(group) },
@@ -26,15 +21,15 @@ export default function GroupCard({ group }: { group: Group }) {
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: group.backgroundColor || "#fff" }]}
+      style={[styles.card, { backgroundColor:"#fff" }]}
       activeOpacity={0.85}
       onPress={handlePress}
     >
       {/* ── Upper media area ── */}
       <View style={styles.media}>
-        {group.image ? (
+        {group.groupImageUrl ? (
           <Image
-            source={group.image}
+            source={{ uri: group.groupImageUrl }}
             style={styles.mediaImage}
             resizeMode="cover"
           />
@@ -55,9 +50,9 @@ export default function GroupCard({ group }: { group: Group }) {
       {/* ── Lower info area ── */}
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={1}>
-          {group.name}
+          {group.groupName}
         </Text>
-        <Text style={styles.members}>{group.members} Members</Text>
+        <Text style={styles.members}>{group.membersCount} Members</Text>
       </View>
     </TouchableOpacity>
   );

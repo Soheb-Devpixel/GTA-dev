@@ -9,60 +9,60 @@ export default function RootLayout() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const loadGroups = async () => {
-      try {
-        console.log("🔄 Fetching groups...");
-        const res = await fetchGroups();
-        console.log("✅ Groups fetched:", res);
-      } catch (err) {
-        console.error("❌ Error fetching groups:", err);
-        setError("Failed to load initial data. Please try again.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  // useEffect(() => {
+  //   const loadGroups = async () => {
+  //     try {
+  //       console.log("🔄 Fetching groups...");
+  //       const res = await fetchGroups();
+  //       console.log("✅ Groups fetched:", res);
+  //     } catch (err) {
+  //       console.error("❌ Error fetching groups:", err);
+  //       setError("Failed to load initial data. Please try again.");
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
 
-    loadGroups();
-  }, []);
+  //   loadGroups();
+  // }, []);
 
   // 🌀 Show spinner while loading
-  if (loading) {
-    return (
-      <SafeAreaProvider>
-        <View style={styles.loaderContainer}>
-          <ActivityIndicator size="large" color="#EA2934" />
-          <Text style={styles.loaderText}>Loading GTA app...</Text>
-        </View>
-      </SafeAreaProvider>
-    );
-  }
+  // if (loading) {
+  //   return (
+  //     <SafeAreaProvider>
+  //       <View style={styles.loaderContainer}>
+  //         <ActivityIndicator size="large" color="#EA2934" />
+  //         <Text style={styles.loaderText}>Loading GTA app...</Text>
+  //       </View>
+  //     </SafeAreaProvider>
+  //   );
+  // }
 
-  // ⚠️ Show error screen if loading fails
-  if (error) {
-    return (
-      <SafeAreaProvider>
-        <View style={styles.loaderContainer}>
-          <Text style={styles.errorText}>{error}</Text>
-          <Text
-            style={styles.retry}
-            onPress={() => {
-              setError("");
-              setLoading(true);
-              setTimeout(() => {
-                // retry fetch after 1 sec
-                fetchGroups()
-                  .then(() => setLoading(false))
-                  .catch(() => setError("Still unable to connect"));
-              }, 1000);
-            }}
-          >
-            Retry
-          </Text>
-        </View>
-      </SafeAreaProvider>
-    );
-  }
+  // // ⚠️ Show error screen if loading fails
+  // if (error) {
+  //   return (
+  //     <SafeAreaProvider>
+  //       <View style={styles.loaderContainer}>
+  //         <Text style={styles.errorText}>{error}</Text>
+  //         <Text
+  //           style={styles.retry}
+  //           onPress={() => {
+  //             setError("");
+  //             setLoading(true);
+  //             setTimeout(() => {
+  //               // retry fetch after 1 sec
+  //               fetchGroups()
+  //                 .then(() => setLoading(false))
+  //                 .catch(() => setError("Still unable to connect"));
+  //             }, 1000);
+  //           }}
+  //         >
+  //           Retry
+  //         </Text>
+  //       </View>
+  //     </SafeAreaProvider>
+  //   );
+  // }
 
   // ✅ Once data is ready, load app stack
   return (

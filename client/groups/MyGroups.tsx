@@ -1,12 +1,40 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import SearchGroupsBar from "./SearchGroupBar";
 import MyFavorites from "./MyFavorates";
 import SectionSeparator from "@/components/ui/SectionSeparator";
-import AllGroups from "./AllGroups";
+import UserAllGroups from "./UserAllGroups"; // ✅ renamed for clarity
 import { verticalScale } from "@/theme/Metrics";
+import { fetchUserGroupsById, UserGroupsResponse } from "@/services/userGroups";
+import Spinner from "@components/ui/spinner";
 
 export default function MyGroups() {
+  const [data, setData] = useState<UserGroupsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        console.log("Fetching user groups...");
+        const res = await fetchUserGroupsById("user1"); // dynamically replace later
+        console.log("user groups",res)
+        setData(res);
+      } catch (err) {
+        console.error("Error fetching user groups:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  if (loading) return <Spinner fullScreen />;
+
+  // ✅ Extract favorites and all groups safely
+  const favoriteGroups = data?.joinedGroups?.filter(g => g.favorite) || [];
+  const allJoinedGroups = data?.joinedGroups || [];
+  const requestedGroups = data?.requestedGroups || [];
+
   return (
     <View style={styles.container}>
       {/* Sticky Search Bar */}
@@ -20,13 +48,13 @@ export default function MyGroups() {
         contentContainerStyle={styles.scrollContainer}
       >
         {/* Favorites Section */}
-        <MyFavorites />
+        <MyFavorites groups={favoriteGroups} />
 
         {/* Separator Band */}
         <SectionSeparator />
 
         {/* All Groups Section */}
-        <AllGroups />
+        <UserAllGroups joinedGroups={allJoinedGroups} />
       </ScrollView>
     </View>
   );

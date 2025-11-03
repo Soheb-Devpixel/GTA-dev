@@ -1,0 +1,45 @@
+import apiClient from "./apiClient";
+export interface UserGroupItem {
+  groupId: string;
+  groupName: string;
+  groupImageUrl: string;
+  favorite?: boolean;
+}
+
+export interface UserGroupsResponse {
+  success: boolean;
+  userId: string;
+  joinedGroups: UserGroupItem[];
+  requestedGroups: UserGroupItem[];
+}
+
+export const fetchUserGroupsById = async (userId: string): Promise<UserGroupsResponse> => {
+  const response = await apiClient.get(`/userGroups/${userId}`);
+  return response.data;
+};
+
+
+
+
+export interface RequestedGroupInfo {
+  groupId: string;
+  groupName: string;
+  groupImageUrl: string;
+}
+
+export interface RequestedGroupsResponse {
+  success: boolean;
+  userId: string;
+  requestedGroups: {
+    accepted: RequestedGroupInfo[];
+    pending: RequestedGroupInfo[];
+    rejected: RequestedGroupInfo[];
+  };
+}
+
+export const fetchRequestedGroups = async (
+  userId: string
+): Promise<RequestedGroupsResponse> => {
+  const response = await apiClient.get(`/userGroups/${userId}/requested`);
+  return response.data;
+};

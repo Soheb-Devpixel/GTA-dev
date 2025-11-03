@@ -1,33 +1,14 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import GroupListItem from "@/components/ui/GroupItem"; 
+import GroupListItem from "@/components/ui/GroupItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+import { UserGroupItem } from "@/services/userGroups";
 
-const favoriteGroups = [
-  {
-    name: "GTA Sports",
-    members: 148,
-    events: 2,
-    notificationCount: 112,
-    isFavorite: true,
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    notificationCount: 1,
-    isFavorite: true,
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    notificationCount: 73,
-    isFavorite: true,
-  },
-];
+interface MyFavoritesProps {
+  groups: UserGroupItem[];
+}
 
-export default function MyFavorites() {
+export default function MyFavorites({ groups }: MyFavoritesProps) {
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -37,25 +18,32 @@ export default function MyFavorites() {
       </View>
 
       {/* Favorites list */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContainer}
-      >
-        {favoriteGroups.map((group, index) => (
-          <View key={index}>
-            <GroupListItem
-              name={group.name}
-              members={group.members}
-              events={group.events}
-              notificationCount={group.notificationCount}
-              isFavorite={group.isFavorite}
-              onPress={() => console.log("Tapped:", group.name)}
-            />
-            {/* Divider */}
-            {index !== favoriteGroups.length - 1 && <View style={styles.divider} />}
-          </View>
-        ))}
-      </ScrollView>
+      {groups && groups.length > 0 ? (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContainer}
+        >
+          {groups.map((group, index) => (
+            <View key={group.groupId || index}>
+              <GroupListItem
+                name={group.groupName}
+                // members={group.membersCount || 0}
+                // events={group.eventsCount || 0}
+                // notificationCount={group.notifications || 0}
+                isFavorite={group.favorite || false}
+                // imageUrl={group.groupImageUrl || ""}
+                onPress={() => console.log("Tapped:", group.groupName)}
+              />
+              {/* Divider */}
+              {index !== groups.length - 1 && <View style={styles.divider} />}
+            </View>
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>You have no favorite groups yet.</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -87,5 +75,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E5E5",
     marginLeft: horizontalScale(72),
     marginRight: horizontalScale(16),
+  },
+  emptyContainer: {
+    paddingVertical: verticalScale(20),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyText: {
+    fontSize: moderateScale(14),
+    color: "#8E8E93",
   },
 });

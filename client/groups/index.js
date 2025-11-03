@@ -1,16 +1,19 @@
 import Explore from "./Explore";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import MyGroups from "./MyGroups";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
+import { fetchGroups } from "@/services/groupServices";
 import EmptyState from "@components/ui/EmtyState";
 // import Button from "@components/ui/Button"
 import RequestsScreen from "./RequestScreen";
 import Tabs from "@components/ui/Tabs";
 import Header from "@components/ui/Header";
+import Spinner from "@components/ui/spinner";
 import SectionSeparator from "@components/ui/SectionSeparator";
 export default function Groups() {
   const [selectedTab, setSelectedTab] = useState(0);
+  const [loading, setLoading] = useState(false)
 
   // 🔹 Tabs data in one place
   const tabs = [
@@ -21,6 +24,8 @@ export default function Groups() {
   const onTabChange = (index) =>{
     setSelectedTab(index)
   }
+
+   
 
   return (
     <View style={styles.container}>

@@ -1,19 +1,48 @@
 import apiClient from "./apiClient";
 
+// ✅ Define nested types first
+export interface GeoLocation {
+  latitude: number;
+  longitude?: number;
+}
+
+// ✅ Full Group type — covers both public and private structures
 export interface Group {
-  id?: string;
-  name: string;
+  // Identifiers
+  groupId: string;
+  groupName: string;
+
+  // Descriptive info
   description?: string;
-  type?: "public" | "private";
-  city?: string;
   country?: string;
-  coverImageUrl?: string;
-  createdBy?: string;
-  createdDate?: string;
-  membersCount?: number;
-  eventsCount?: number;
-  visibility?: string;
-  status?: string;
+  city?: string;
+
+  // Visibility & policies
+  visibility: "public" | "private";
+  joinPolicy: "open" | "request";
+
+  // Creation / approval info
+  createdBy: string;
+  createdDate: string | Date | { _seconds: number; _nanoseconds: number };
+  approvedBy?: string;
+  approvedDate?: string | Date | { _seconds: number; _nanoseconds: number };
+
+  // Admins & members
+  adminIds?: string[];
+  membersCount: number;
+
+  // Status
+  status: "active" | "approved" | "pending" | "inactive";
+
+  // Media & UI
+  groupImageUrl?: string;
+  backgroundColor?: string;
+  notifications: number;
+
+  // Location
+  geo?: GeoLocation;
+  longitude?: number; // some older docs had longitude at top level
+  eventsCount: number;
 }
 
 // ✅ Get all groups (public or user-accessible)
@@ -34,7 +63,7 @@ export const createGroup = async (data: Group) => {
   return response.data;
 };
 
-// ✅ Update group details
+// ✅ Update group details (Partial means you can update any subset of fields)
 export const updateGroup = async (groupId: string, data: Partial<Group>) => {
   const response = await apiClient.put(`/groups/${groupId}`, data);
   return response.data;

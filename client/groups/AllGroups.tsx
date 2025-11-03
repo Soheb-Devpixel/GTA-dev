@@ -2,85 +2,88 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import GroupListItem from "@/components/ui/GroupItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+import { Group } from "@/services/groupServices";
 
-const dummyGroups = [
-  {
-    name: "GTA Global",
-    members: 148,
-    events: 2,
-    type: "public",
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    type: "public",
-    notificationCount: 55,
-    isFavorite: true,
-  },
-  {
-    name: "GTA Global",
-    members: 148,
-    events: 2,
-    type: "private",
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    type: "public",
-  },
-  {
-    name: "GTA Global",
-    members: 148,
-    events: 2,
-    type: "private",
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    type: "public",
-  },
-  {
-    name: "GTA Global",
-    members: 148,
-    events: 2,
-    type: "private",
-  },
-  {
-    name: "GTA CityName",
-    members: 148,
-    events: 2,
-    type: "public",
-    notificationCount: 112,
-  },
-];
+// const dummyGroups = [
+//   {
+//     name: "GTA Global",
+//     members: 148,
+//     events: 2,
+//     type: "public",
+//   },
+//   {
+//     name: "GTA CityName",
+//     members: 148,
+//     events: 2,
+//     type: "public",
+//     notificationCount: 55,
+//     isFavorite: true,
+//   },
+//   {
+//     name: "GTA Global",
+//     members: 148,
+//     events: 2,
+//     type: "private",
+//   },
+//   {
+//     name: "GTA CityName",
+//     members: 148,
+//     events: 2,
+//     type: "public",
+//   },
+//   {
+//     name: "GTA Global",
+//     members: 148,
+//     events: 2,
+//     type: "private",
+//   },
+//   {
+//     name: "GTA CityName",
+//     members: 148,
+//     events: 2,
+//     type: "public",
+//   },
+//   {
+//     name: "GTA Global",
+//     members: 148,
+//     events: 2,
+//     type: "private",
+//   },
+//   {
+//     name: "GTA CityName",
+//     members: 148,
+//     events: 2,
+//     type: "public",
+//     notificationCount: 112,
+//   },
+// ];
+interface AllGroupsProps{
+  groups:Group[]
+}
 
-export default function AllGroups() {
+export default function AllGroups({groups}:AllGroupsProps) {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <Text style={styles.headerText}>All Groups ({dummyGroups.length})</Text>
+      <Text style={styles.headerText}>All Groups ({groups.length})</Text>
 
       {/* Scrollable List */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
       >
-        {dummyGroups.map((group, index) => (
+        {groups.map((group, index) => (
           <View key={index}>
             <GroupListItem
-              name={group.name}
-              members={group.members}
-              events={group.events}
-              type={group.type as "public" | "private"}
-              notificationCount={group.notificationCount}
-              isFavorite={group.isFavorite}
-              onPress={() => console.log("Tapped:", group.name)}
+              name={group.groupName}
+              members={group.membersCount}
+              events={group.eventsCount}
+              type={group.visibility as "public" | "private"}
+              notificationCount={group.notifications}
+              onPress={() => console.log("Tapped:", group.groupName)}
             />
             {/* thin divider between items */}
-            {index !== dummyGroups.length - 1 && <View style={styles.divider} />}
+            {index !== groups.length - 1 && <View style={styles.divider} />}
           </View>
         ))}
       </ScrollView>

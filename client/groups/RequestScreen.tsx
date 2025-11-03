@@ -1,33 +1,81 @@
-import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+} from "react-native";
+import Spinner from "@/components/ui/spinner";
 import TrackProgressList from "./TrackProgressList";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+import {
+  fetchRequestedGroups,
+  RequestedGroupsResponse,
+} from "@/services/userGroups";
 
 export default function RequestsScreen() {
-  const [activeTab, setActiveTab] = useState<"Pending" | "Accepted" | "Rejected">("Pending");
+  const [activeTab, setActiveTab] = useState<"Pending" | "Accepted" | "Rejected">(
+    "Pending"
+  );
+  const [data, setData] = useState<RequestedGroupsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
 
-const pendingGroups = [
-  { id: "1", name: "GTA CityName", type: "public" as const },
-  { id: "2", name: "GTA CityName", type: "private" as const },
-  { id: "3", name: "GTA CityName", type: "public" as const },
-];
+  useEffect(() => {
+    const loadRequests = async () => {
+      try {
+        console.log("🔄 Fetching requested groups...");
+        const res = await fetchRequestedGroups("user1"); // Replace with dynamic userId
+        setData(res);
+        console.log("✅ Requested groups fetched:", res);
+      } catch (err) {
+        console.error("❌ Error fetching requested groups:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadRequests();
+  }, []);
 
-const acceptedGroups = [
-  { id: "4", name: "GTA Hyderabad", type: "public" as const },
-  { id: "5", name: "GTA Bangalore", type: "private" as const },
-];
+  if (loading) return <Spinner fullScreen />;
 
-const rejectedGroups: any[] = [];
+  // ✅ Extract categories safely
+  const pendingGroups = data?.requestedGroups?.pending || [];
+  const acceptedGroups = data?.requestedGroups?.accepted || [];
+  const rejectedGroups = data?.requestedGroups?.rejected || [];
 
+  // ✅ Helper to map backend data into TrackProgressList-friendly structure
+  const mapGroups = (groups: any[]) =>
+    groups.map((g) => ({
+      id: g.groupId,
+      name: g.groupName,
+      imageUrl: g.groupImageUrl,
+      type: "public" as const, // you can extend later if needed
+    }));
 
   const renderTabContent = () => {
     switch (activeTab) {
       case "Pending":
-        return <TrackProgressList data={pendingGroups} />;
+        return (
+          <TrackProgressList
+            data={mapGroups(pendingGroups)}
+            
+          />
+        );
       case "Accepted":
-        return <TrackProgressList data={acceptedGroups} />;
+        return (
+          <TrackProgressList
+            data={mapGroups(acceptedGroups)}
+          
+          />
+        );
       case "Rejected":
-        return <TrackProgressList data={rejectedGroups} />;
+        return (
+          <TrackProgressList
+            data={mapGroups(rejectedGroups)}
+            
+          />
+        );
     }
   };
 
@@ -39,10 +87,7 @@ const rejectedGroups: any[] = [];
           <TouchableOpacity
             key={tab}
             onPress={() => setActiveTab(tab as any)}
-            style={[
-              styles.tab,
-              activeTab === tab && styles.activeTab,
-            ]}
+            style={[styles.tab, activeTab === tab && styles.activeTab]}
           >
             <Text
               style={[
@@ -56,7 +101,8 @@ const rejectedGroups: any[] = [];
         ))}
       </View>
 
-      <ScrollView>{renderTabContent()}</ScrollView>
+      {/* Tab Content */}
+      <ScrollView style={{ flex: 1 }}>{renderTabContent()}</ScrollView>
     </View>
   );
 }

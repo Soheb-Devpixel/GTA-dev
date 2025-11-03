@@ -6,19 +6,23 @@ import { verticalScale, horizontalScale, moderateScale } from "@/theme/Metrics";
 type Group = {
   id: string;
   name: string;
-  type: "public" | "private";
+  type?: "public" | "private";
+  imageUrl?: string;
+  status?: string;
 };
 
 interface TrackProgressListProps {
   title?: string;
   description?: string;
-  data: Group[];
+  data?: Group[];
+  emptyMessage?: string;
 }
 
 export default function TrackProgressList({
   title = "Track Progress",
   description = "Updates and reports from the campaigns you support.",
-  data,
+  data = [],
+  emptyMessage = "No groups available.",
 }: TrackProgressListProps) {
   return (
     <View style={styles.container}>
@@ -31,18 +35,26 @@ export default function TrackProgressList({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {data.map((item, index) => (
-          <View key={item.id || index}>
-            <GroupListItem
-              name={item.name}
-              members={0}
-              events={0}
-              type={item.type}
-            />
-            {/* Divider line between items */}
-            {index !== data.length - 1 && <View style={styles.separator} />}
+        {data.length > 0 ? (
+          data.map((item, index) => (
+            <View key={item.id || index}>
+              <GroupListItem
+                name={item.name}
+                members={0}
+                events={0}
+                type={item.type}
+                // imageUrl={item.imageUrl}
+                // status={item.status}
+              />
+              {/* Divider line between items */}
+              {index !== data.length - 1 && <View style={styles.separator} />}
+            </View>
+          ))
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>{emptyMessage}</Text>
           </View>
-        ))}
+        )}
       </ScrollView>
     </View>
   );
@@ -71,5 +83,14 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: "#F2F2F2",
     marginVertical: verticalScale(4),
+  },
+  emptyContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: verticalScale(40),
+  },
+  emptyText: {
+    color: "#999",
+    fontSize: moderateScale(13),
   },
 });
