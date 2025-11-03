@@ -1,6 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Image,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ToastAndroid,
+} from "react-native";
 import {
   horizontalScale,
   moderateScale,
@@ -35,6 +42,19 @@ export default function DonationEventsCard({
   // ✅ Clamp progress between 0–100
   const safeProgress = Math.min(Math.max(targetReachedPercent, 0), 100);
 
+  const handleBookmark = () => {
+    if (onBookmarkToggle) {
+      onBookmarkToggle();
+      // ✅ Instant feedback
+      ToastAndroid.show(
+        isBookmarked
+          ? "Removed from Saved Campaigns"
+          : "Added to Saved Campaigns",
+        ToastAndroid.SHORT
+      );
+    }
+  };
+
   return (
     <TouchableOpacity
       activeOpacity={0.9}
@@ -45,13 +65,17 @@ export default function DonationEventsCard({
       <View style={styles.imageContainer}>
         <Image source={image} style={styles.image} resizeMode="cover" />
 
-        <View style={styles.tag}>
-          <Text style={styles.tagText}>{type}</Text>
-        </View>
+        {/* 🏷️ Category Tag */}
+        {type ? (
+          <View style={styles.tag}>
+            <Text style={styles.tagText}>{type}</Text>
+          </View>
+        ) : null}
 
+        {/* 🔖 Bookmark Button */}
         <TouchableOpacity
           style={styles.bookmarkBtn}
-          onPress={onBookmarkToggle}
+          onPress={handleBookmark}
           activeOpacity={0.7}
         >
           <Ionicons
@@ -64,21 +88,26 @@ export default function DonationEventsCard({
 
       {/* DESCRIPTION */}
       <View style={styles.description}>
-        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.name} numberOfLines={2}>
+          {name}
+        </Text>
 
+        {/* 💰 Fund Info */}
         <View style={styles.fundsRow}>
           <Text style={styles.raised}>
-            Raised: ${raisedFund.toLocaleString()}
+            Raised: ₹{raisedFund.toLocaleString("en-IN")}
           </Text>
           <Text style={styles.target}>
-            Target: ${targetFund.toLocaleString()}
+            Target: ₹{targetFund.toLocaleString("en-IN")}
           </Text>
         </View>
 
+        {/* 📊 Progress Bar */}
         <View style={styles.progressBar}>
           <View style={[styles.progress, { width: `${safeProgress}%` }]} />
         </View>
 
+        {/* ⏰ Bottom Row */}
         <View style={styles.bottomRow}>
           <Text style={styles.percent}>{safeProgress}% target reached</Text>
           <View style={styles.daysLeft}>
@@ -95,6 +124,7 @@ export default function DonationEventsCard({
   );
 }
 
+// 🎨 Styles
 const styles = StyleSheet.create({
   container: {
     backgroundColor: "#fff",

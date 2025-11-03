@@ -11,6 +11,8 @@ export interface Charity {
   endDate: string;
   createdBy?: string;
   coverImageUrl?: string;
+  campaignType?: string; 
+  isFeatured?: boolean; 
   status?: string;
 }
 
@@ -74,4 +76,13 @@ export const deleteDonation = async (charityId: string, donationId: string) => {
     `/charity/${charityId}/donations/${donationId}`
   );
   return response.data;
+};
+export const fetchCharitiesByType = async (
+  campaignType: string
+): Promise<Charity[]> => {
+  const response = await apiClient.get("/charity");
+  return response.data.filter(
+    (c: Charity) =>
+      c.campaignType?.toLowerCase() === campaignType.toLowerCase()
+  );
 };

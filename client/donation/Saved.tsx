@@ -1,6 +1,4 @@
-import EventCampaignCard from "@/components/ui/EventCampaignCard";
-import Headdings from "@/components/ui/headdings";
-import React, { useMemo } from "react";
+import React, { useMemo, useEffect, useState } from "react";
 import { router } from "expo-router";
 import {
   ScrollView,
@@ -8,8 +6,13 @@ import {
   Text,
   View,
   TouchableOpacity,
+  ActivityIndicator,
+  ToastAndroid,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
+import Headdings from "@/components/ui/headdings";
+import EventCampaignCard from "@/components/ui/EventCampaignCard";
+import { getSavedCampaigns, unsaveCampaign } from "../services/savedServices"; // ✅ include unsave
 import {
   horizontalScale,
   moderateScale,
@@ -27,6 +30,7 @@ type SavedProps = {
   setSearchText?: (text: string) => void;
   selectedFilters?: FilterState;
   setSelectedFilters?: (filters: FilterState) => void;
+  onSavedChange?: () => void; // ✅ notify parent (Index)
 };
 
 export default function Saved({
@@ -34,78 +38,70 @@ export default function Saved({
   setSearchText,
   selectedFilters = { categories: [], groupType: "All", memberSize: null },
   setSelectedFilters,
+  onSavedChange,
 }: SavedProps) {
-  // 🧩 Sample saved campaigns
-  const savedCampaigns = [
-    {
-      id: 1,
-      title: "Building Old Age Home",
-      category: "Community",
-      raisedFund: 250000,
-      targetFund: 500000,
-      daysLeft: 12,
-      image: require("@/assets/images/gta1.jpg"),
-      isBookmarked: true,
-      description: "Helping elderly individuals with new housing and support.",
-    },
-    {
-      id: 2,
-      title: "Scholarships for Students",
-      category: "Education",
-      raisedFund: 300000,
-      targetFund: 600000,
-      daysLeft: 20,
-      image: require("@/assets/images/gta2.jpeg"),
-      isBookmarked: true,
-      description: "Funding education for students in need.",
-    },
-    {
-      id: 3,
-      title: "Tree Plantation Drive",
-      category: "Environment",
-      raisedFund: 450000,
-      targetFund: 500000,
-      daysLeft: 5,
-      image: require("@/assets/images/gta3.jpg"),
-      isBookmarked: true,
-      description: "Promoting greenery through tree plantations.",
-    },
-  ];
+  const [savedCampaigns, setSavedCampaigns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const userId = "1GMU34TOKfyLT7QlSVnT"; // 🔥 Replace later with logged-in user
 
-  // 🔍 Normalize query
   const normalizedQuery = searchText.trim().toLowerCase();
 
-  // 🔍 Apply search + filter logic (consistent with Explore/MyImpact)
+  // ✅ Load Saved Campaigns
+  const loadSavedCampaigns = async () => {
+    try {
+      setLoading(true);
+      const data = await getSavedCampaigns(userId);
+      console.log("💾 Saved campaigns fetched:", data);
+      setSavedCampaigns(data || []);
+    } catch (err: any) {
+      console.error("❌ Error fetching saved campaigns:", err?.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedCampaigns();
+  }, []);
+
+  // ✅ Handle Unsave (remove from bookmarks)
+  const handleUnsave = async (campaignId: string) => {
+    try {
+      await unsaveCampaign(userId, campaignId);
+
+      // remove from state immediately
+      setSavedCampaigns((prev) => prev.filter((c) => c.id !== campaignId));
+
+      // refresh parent count
+      if (onSavedChange) onSavedChange();
+
+      ToastAndroid.show("Removed from Saved", ToastAndroid.SHORT);
+    } catch (err: any) {
+      console.error("⚠️ Failed to un-save:", err?.message);
+    }
+  };
+
+  // 🔍 Filter based on search + category filters
   const filteredSaved = useMemo(() => {
     let result = savedCampaigns;
 
-    // ✅ Search filter
     if (normalizedQuery) {
       result = result.filter((c) =>
-        c.title.toLowerCase().includes(normalizedQuery)
+        c.name?.toLowerCase().includes(normalizedQuery)
       );
     }
 
-    // ✅ Category filter
     if (selectedFilters.categories.length > 0) {
       result = result.filter((c) =>
-        selectedFilters.categories.some(
-          (cat) => c.category.toLowerCase() === cat.toLowerCase()
+        selectedFilters.categories.some((cat) =>
+          c.campaignType?.toLowerCase().includes(cat.toLowerCase())
         )
       );
     }
 
-    // ✅ Group type (placeholder logic)
-    if (selectedFilters.groupType && selectedFilters.groupType !== "All") {
-      result = result.filter(() =>
-        selectedFilters.groupType === "Public" ? true : false
-      );
-    }
-
     return result;
-  }, [normalizedQuery, selectedFilters]);
+  }, [savedCampaigns, normalizedQuery, selectedFilters]);
 
-  // 🗑 Remove filter chip
   const removeFilter = (filter: string) => {
     if (!setSelectedFilters) return;
     const updated = {
@@ -115,51 +111,43 @@ export default function Saved({
     setSelectedFilters(updated);
   };
 
-  // 🚀 Navigate to details
   const navigateToDetail = (campaign: any) => {
-    const payload = {
-      name: campaign.title,
-      type: campaign.category,
-      image: campaign.image,
-      raisedFund: campaign.raisedFund,
-      targetFund: campaign.targetFund,
-      daysLeft: campaign.daysLeft,
-      targetReachedPercent: Math.round(
-        (campaign.raisedFund / campaign.targetFund) * 100
-      ),
-      description: campaign.description,
-    };
-
     router.push({
       pathname: "/donation_stack/CampaignDetail",
-      params: { event: JSON.stringify(payload) },
+      params: { id: campaign.id },
     });
   };
 
+  const getDaysLeft = (endDate: any) => {
+    try {
+      const end = endDate?._seconds
+        ? endDate._seconds * 1000
+        : new Date(endDate).getTime();
+      const diff = end - Date.now();
+      return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#EA2934" />
+        <Text style={styles.loaderText}>Loading your saved campaigns...</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      {/* 🔍 Search term + Filters row — appears under search input */}
+      {/* ✅ Active Filters */}
       {selectedFilters.categories.length > 0 && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {/* Search chip */}
-          {searchText.length > 0 && (
-            <View style={styles.filterChip}>
-              <Text style={styles.filterText}>{searchText}</Text>
-              <TouchableOpacity onPress={() => setSearchText?.("")}>
-                <MaterialIcons
-                  name="close"
-                  size={moderateScale(16)}
-                  color="#fff"
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Filter chips */}
           {selectedFilters.categories.map((filter) => (
             <View key={filter} style={styles.filterChip}>
               <Text style={styles.filterText}>{filter}</Text>
@@ -175,13 +163,13 @@ export default function Saved({
         </ScrollView>
       )}
 
-      {/* 🏷️ Heading */}
+      {/* 🏷️ Header */}
       <Headdings
-        title="Saved for Later"
+        title={`Saved for Later (${savedCampaigns.length})`}
         subtitle="Your bookmarked campaigns, all in one place."
       />
 
-      {/* 📋 Saved Campaign List */}
+      {/* 📋 Saved Campaigns List */}
       <ScrollView contentContainerStyle={styles.listContainer}>
         {filteredSaved.length === 0 ? (
           <Text style={styles.noDataText}>No saved campaigns found.</Text>
@@ -189,13 +177,14 @@ export default function Saved({
           filteredSaved.map((item) => (
             <EventCampaignCard
               key={item.id}
-              image={item.image}
-              title={item.title}
-              raisedFund={item.raisedFund}
-              targetFund={item.targetFund}
-              daysLeft={item.daysLeft}
-              isBookmarked={item.isBookmarked}
+              image={{ uri: item.coverImageUrl }}
+              title={item.name}
+              raisedFund={Number(item.raisedAmount || 0)}
+              targetFund={Number(item.goalAmount || 1)}
+              daysLeft={getDaysLeft(item.endDate)}
+              isBookmarked={true}
               onPress={() => navigateToDetail(item)}
+              onBookmarkToggle={() => handleUnsave(item.id)} // ✅ allow unbookmark
             />
           ))
         )}
@@ -204,11 +193,19 @@ export default function Saved({
   );
 }
 
-// 🧾 Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#F8F8F8",
+  },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loaderText: {
+    marginTop: 10,
+    color: "#555",
   },
   filterRow: {
     flexDirection: "row",
@@ -232,8 +229,8 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingHorizontal: horizontalScale(10),
-    paddingBottom: verticalScale(100),
-    paddingTop: verticalScale(10),
+    paddingBottom: verticalScale(200),
+    paddingTop: verticalScale(8),
   },
   noDataText: {
     textAlign: "center",

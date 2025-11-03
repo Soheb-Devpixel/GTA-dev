@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   View,
@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Dimensions,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import {
   moderateScale,
@@ -15,41 +17,94 @@ import {
   horizontalScale,
 } from "../../theme/Metrics";
 import { Ionicons } from "@expo/vector-icons";
+import { fetchCharityById } from "@/services/charityServices"; // ✅ Use existing API service
 
 const { width } = Dimensions.get("window");
 
 export default function CampaignDetail() {
-  // ✅ Get params sent via router.push()
-  const { event } = useLocalSearchParams();
+  const { id, event } = useLocalSearchParams(); // can come from Explore or Saved
   const router = useRouter();
+  const [campaign, setCampaign] = useState<any | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // ✅ Parse the event object from string
-  const parsedEvent = event ? JSON.parse(event as string) : null;
+  // ✅ Fetch campaign details by ID
+  useEffect(() => {
+    const loadCampaign = async () => {
+      try {
+        if (id) {
+          const res = await fetchCharityById(id as string);
+          setCampaign(res);
+        } else if (event) {
+          setCampaign(JSON.parse(event as string));
+        } else {
+          setCampaign(null);
+        }
+      } catch (error: any) {
+        console.error("❌ Error loading campaign details:", error.message);
+        Alert.alert("Error", "Failed to load campaign details.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadCampaign();
+  }, [id, event]);
 
-  if (!parsedEvent) {
+  if (loading) {
     return (
-      <View style={styles.empty}>
-        <Text>No campaign data</Text>
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#EA2934" />
+        <Text style={styles.loaderText}>Loading campaign details...</Text>
       </View>
     );
   }
 
+  if (!campaign) {
+    return (
+      <View style={styles.empty}>
+        <Text>No campaign data found.</Text>
+      </View>
+    );
+  }
+
+  // ✅ Extract details safely
   const {
-    image,
+    coverImageUrl,
     name,
-    type,
-    raisedFund = 0,
-    targetFund = 0,
-    targetReachedPercent = 0,
-    daysLeft = 0,
+    campaignType,
+    raisedAmount = 0,
+    goalAmount = 0,
+    endDate,
     description,
-  } = parsedEvent;
+    fundAllocations = [],
+  } = campaign;
+
+  const targetReachedPercent = Math.round(
+    (Number(raisedAmount || 0) / Number(goalAmount || 1)) * 100
+  );
+
+  const getDaysLeft = (date: any) => {
+    try {
+      const end = date?._seconds
+        ? date._seconds * 1000
+        : new Date(date).getTime();
+      const diff = end - Date.now();
+      return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const daysLeft = getDaysLeft(endDate);
 
   return (
     <View style={styles.wrapper}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Campaign Image */}
-        <Image source={image} style={styles.image} resizeMode="cover" />
+        <Image
+          source={{ uri: coverImageUrl }}
+          style={styles.image}
+          resizeMode="cover"
+        />
 
         <View style={styles.content}>
           {/* Campaign Name */}
@@ -61,7 +116,7 @@ export default function CampaignDetail() {
               <Text style={styles.sectionTitle}>Contributors</Text>
               <TouchableOpacity
                 style={styles.viewAllRow}
-                onPress={() => alert("Show all contributors")}
+                onPress={() => Alert.alert("Contributors", "Feature coming soon")}
               >
                 <Text style={styles.viewAllText}>View All</Text>
                 <Ionicons
@@ -73,23 +128,16 @@ export default function CampaignDetail() {
             </View>
 
             <View style={styles.avatarsRow}>
-              {/* Example contributor avatars */}
               <Image
-                source={{
-                  uri: "https://randomuser.me/api/portraits/men/1.jpg",
-                }}
+                source={{ uri: "https://randomuser.me/api/portraits/men/1.jpg" }}
                 style={styles.avatar}
               />
               <Image
-                source={{
-                  uri: "https://randomuser.me/api/portraits/women/2.jpg",
-                }}
+                source={{ uri: "https://randomuser.me/api/portraits/women/2.jpg" }}
                 style={styles.avatar}
               />
               <Image
-                source={{
-                  uri: "https://randomuser.me/api/portraits/men/3.jpg",
-                }}
+                source={{ uri: "https://randomuser.me/api/portraits/men/3.jpg" }}
                 style={styles.avatar}
               />
               <View style={[styles.avatar, styles.initialAvatar]}>
@@ -104,7 +152,7 @@ export default function CampaignDetail() {
           {/* Type + Time */}
           <View style={styles.row}>
             <View style={styles.tag}>
-              <Text style={styles.tagText}>{type}</Text>
+              <Text style={styles.tagText}>{campaignType || "General"}</Text>
             </View>
 
             <View style={styles.time}>
@@ -120,10 +168,10 @@ export default function CampaignDetail() {
           {/* Raised vs Target */}
           <View style={styles.fundsRow}>
             <Text style={styles.raised}>
-              Raised: ${Number(raisedFund).toLocaleString()}
+              Raised: ₹{Number(raisedAmount).toLocaleString("en-IN")}
             </Text>
             <Text style={styles.target}>
-              Target: ${Number(targetFund).toLocaleString()}
+              Target: ₹{Number(goalAmount).toLocaleString("en-IN")}
             </Text>
           </View>
 
@@ -141,31 +189,40 @@ export default function CampaignDetail() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>About</Text>
             <Text style={styles.sectionDescription}>
-              Explore the full-day schedule of the GTA 1st World Mega Convention
-              2025 on December 27 & 28 in Hyderabad. From keynote sessions and
-              business summits to cultural shows, musical nights, and gala
-              dinners, discover two days of celebration, networking, and global
-              Telangana unity.
-            </Text>
-            <Text style={styles.sectionText}>
-              {description ?? "Details about this campaign will appear here."}
+              {description ||
+                "Details about this campaign will appear here soon."}
             </Text>
           </View>
 
-          {/* Fund Updates */}
+          {/* 🧾 Fund Updates */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Fund Details</Text>
-            <View style={styles.update}>
-              <Text style={styles.updateTitle}>Update 1</Text>
-              <Text style={styles.updateTime}>3 days ago</Text>
-              <Text style={styles.updateText}>Conducting Scholarship test</Text>
-            </View>
-            <View style={styles.update}>
-              <Text style={styles.updateTitle}>Update 2</Text>
-              <Text style={styles.updateTime}>2 days ago</Text>
-              <Text style={styles.updateText}>Conducting skill test</Text>
-            </View>
-            {/* You can map more updates here */}
+            <Text style={styles.sectionTitle}>Fund Updates</Text>
+
+            {fundAllocations.length > 0 ? (
+              fundAllocations.map((update: any, i: number) => (
+                <View key={i} style={styles.update}>
+                  <Text style={styles.updateTitle}>{update.Title}</Text>
+                  <Text style={styles.updateTime}>
+                    {new Date(
+                      update.spendDate?._seconds
+                        ? update.spendDate._seconds * 1000
+                        : update.spendDate
+                    ).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </Text>
+                  <Text style={styles.updateText}>
+                    {update.message || "No update message provided."}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.sectionDescription}>
+                No fund updates available yet.
+              </Text>
+            )}
           </View>
 
           <View style={{ height: verticalScale(90) }} />
@@ -176,10 +233,7 @@ export default function CampaignDetail() {
       <TouchableOpacity
         style={styles.donateBtn}
         activeOpacity={0.9}
-        onPress={() => {
-          // Replace with your donation flow
-          alert("Donation flow coming soon!");
-        }}
+        onPress={() => Alert.alert("Donate", "Donation flow coming soon!")}
       >
         <Text style={styles.donateText}>Donate Now</Text>
       </TouchableOpacity>
@@ -187,9 +241,17 @@ export default function CampaignDetail() {
   );
 }
 
+
+// 🎨 Styles (same as before)
 const styles = StyleSheet.create({
   wrapper: { flex: 1, backgroundColor: "#fff" },
   container: { paddingBottom: 24 },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loaderText: { color: "#555", marginTop: 10 },
   image: {
     width: width - horizontalScale(32),
     height: verticalScale(180),
@@ -207,12 +269,6 @@ const styles = StyleSheet.create({
     color: "#1C1B1F",
     marginBottom: verticalScale(8),
   },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: verticalScale(8),
-  },
   tag: {
     backgroundColor: "#fff",
     paddingHorizontal: horizontalScale(8),
@@ -222,6 +278,12 @@ const styles = StyleSheet.create({
     borderColor: "#eee",
   },
   tagText: { color: "#EA2934", fontWeight: "600" },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: verticalScale(8),
+  },
   time: { flexDirection: "row", alignItems: "center" },
   daysText: {
     marginLeft: horizontalScale(6),
@@ -254,7 +316,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: verticalScale(8),
   },
-  sectionText: { color: "#666", lineHeight: 20 },
+  sectionDescription: { color: "#666", lineHeight: 20 },
   update: {
     backgroundColor: "#f7f7f7",
     padding: moderateScale(10),
@@ -282,7 +344,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
   },
   empty: { flex: 1, alignItems: "center", justifyContent: "center" },
-  // Contributors section
   contributorsSection: {
     marginTop: verticalScale(20),
     marginBottom: verticalScale(10),
@@ -293,10 +354,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: verticalScale(10),
   },
-  avatarsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  avatarsRow: { flexDirection: "row", alignItems: "center" },
   avatar: {
     width: moderateScale(38),
     height: moderateScale(38),
@@ -308,35 +366,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  initialText: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: moderateScale(14),
-  },
+  initialText: { color: "#fff", fontWeight: "700", fontSize: moderateScale(14) },
   moreContributors: {
     backgroundColor: "#FCEAEA",
     paddingHorizontal: horizontalScale(10),
     paddingVertical: verticalScale(6),
     borderRadius: moderateScale(20),
   },
-  moreText: {
-    color: "#EA2934",
-    fontWeight: "700",
-    fontSize: moderateScale(13),
-  },
-  viewAllRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  moreText: { color: "#EA2934", fontWeight: "700", fontSize: moderateScale(13) },
+  viewAllRow: { flexDirection: "row", alignItems: "center" },
   viewAllText: {
     color: "#000",
     fontWeight: "600",
     marginRight: horizontalScale(4),
     fontSize: moderateScale(14),
-  },
-  sectionDescription: {
-    color: "#666",
-    lineHeight: 20,
-    marginBottom: verticalScale(8),
   },
 });

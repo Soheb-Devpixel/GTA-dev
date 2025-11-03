@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Dimensions,
   NativeScrollEvent,
@@ -8,18 +8,24 @@ import {
   Text,
   View,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
 import DonationEventsCard from "@/components/ui/DonationEventsCard";
 import EventCampaignCard from "@/components/ui/EventCampaignCard";
-import ScrollDots from "../components/ui/ScrollDots";
-
+import ScrollDots from "@/components/ui/ScrollDots";
+import { fetchCharities } from "@/services/charityServices";
+import {
+  saveCampaign,
+  unsaveCampaign,
+  getSavedCampaigns,
+} from "../services/savedServices"; // ✅ bookmark APIs
 import {
   horizontalScale,
   moderateScale,
   verticalScale,
-} from "../theme/Metrics";
+} from "@/theme/Metrics";
 
 const { width } = Dimensions.get("window");
 
@@ -27,110 +33,120 @@ type ExploreProps = {
   searchText?: string;
   selectedFilters?: string[];
   setSelectedFilters?: (filters: string[]) => void;
+  onSavedChange?: () => void;
 };
 
 export default function Explore({
   searchText = "",
   selectedFilters = [],
   setSelectedFilters,
+  onSavedChange
 }: ExploreProps) {
+  const [charities, setCharities] = useState<any[]>([]);
+  const [featured, setFeatured] = useState<any[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
   const [showFeatured, setShowFeatured] = useState(true);
 
+  const userId = "1GMU34TOKfyLT7QlSVnT"; // 🔥 Example user (replace later with logged-in user)
+
   const normalizedQuery = searchText.trim().toLowerCase();
 
-  // ✅ Sample Campaign Data
-  const allEvents = [
-    {
-      id: 4,
-      title: "Building Old Age Home",
-      category: "Community",
-      image: require("@/assets/images/gta1.jpg"),
-      raisedFund: 250000,
-      targetFund: 500000,
-      daysLeft: 12,
-      isBookmarked: true,
-    },
-    {
-      id: 5,
-      title: "Tree Plantation Drive",
-      category: "Environment",
-      image: require("@/assets/images/gta2.jpeg"),
-      raisedFund: 120000,
-      targetFund: 200000,
-      daysLeft: 8,
-      isBookmarked: false,
-    },
-    {
-      id: 6,
-      title: "Scholarships for Students",
-      category: "Education",
-      image: require("@/assets/images/gta3.jpg"),
-      raisedFund: 300000,
-      targetFund: 600000,
-      daysLeft: 15,
-      isBookmarked: true,
-    },
-    {
-      id: 7,
-      title: "Free Health Checkups",
-      category: "Medical",
-      image: require("@/assets/images/gta4.jpg"),
-      raisedFund: 100000,
-      targetFund: 400000,
-      daysLeft: 10,
-      isBookmarked: true,
-    },
-  ];
+  // ✅ Calculate days left
+  const getDaysLeft = (endDate: any) => {
+    try {
+      if (!endDate) return 0;
+      const end = endDate?._seconds
+        ? endDate._seconds * 1000
+        : new Date(endDate).getTime();
+      const diff = end - Date.now();
+      return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
+    } catch {
+      return 0;
+    }
+  };
 
-  // ✅ Combine Search + Filter logic
-  const filteredEvents = useMemo(() => {
-    let events = allEvents;
+  // ✅ Load campaigns + saved list
+  useEffect(() => {
+    const loadCharities = async () => {
+      try {
+        const [allCharities, saved] = await Promise.all([
+          fetchCharities(),
+          getSavedCampaigns(userId),
+        ]);
 
-    // Apply search
+        console.log("🔥 All campaigns:", allCharities.length);
+
+        const featuredList = allCharities.filter((c: any) => c.isFeatured === true);
+        const ongoingList = allCharities.filter((c: any) => !c.isFeatured);
+
+        setFeatured(featuredList);
+        setCharities(ongoingList);
+        setSavedIds(saved.map((c: any) => c.id));
+      } catch (err: any) {
+        console.error("❌ Error fetching data:", err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadCharities();
+  }, []);
+
+  // ✅ Toggle Bookmark
+const toggleBookmark = async (charityId: string) => {
+  try {
+    const isSaved = savedIds.includes(charityId);
+
+    if (isSaved) {
+      await unsaveCampaign(userId, charityId);
+      setSavedIds((prev) => prev.filter((id) => id !== charityId));
+    } else {
+      await saveCampaign(userId, charityId);
+      setSavedIds((prev) => [...prev, charityId]);
+    }
+
+    // ✅ update count on parent (Index.tsx)
+    if (onSavedChange) onSavedChange();
+  } catch (err: any) {
+    console.error("⚠️ Bookmark toggle failed:", err.message);
+  }
+};
+
+
+  // ✅ Filter logic for search & filters
+  const filteredCharities = useMemo(() => {
+    let events = charities;
+
     if (normalizedQuery) {
       events = events.filter((e) =>
-        e.title.toLowerCase().includes(normalizedQuery)
+        e.name?.toLowerCase().includes(normalizedQuery)
       );
     }
 
-    // Apply selected filters
     if (selectedFilters.length > 0) {
       events = events.filter((e) =>
         selectedFilters.some((f) =>
-          e.category.toLowerCase().includes(f.toLowerCase())
+          e.campaignType?.toLowerCase().includes(f.toLowerCase())
         )
       );
     }
 
     return events;
-  }, [normalizedQuery, selectedFilters]);
+  }, [normalizedQuery, selectedFilters, charities]);
 
-  // ✅ Remove a filter chip
+  // ✅ Remove Filter Chip
   const removeFilter = (filter: string) => {
-    if (!setSelectedFilters) return; // safety check
+    if (!setSelectedFilters) return;
     const updated = selectedFilters.filter((f) => f !== filter);
-    setSelectedFilters(updated); // ✅ updates parent state
+    setSelectedFilters(updated);
   };
 
-  // ✅ Navigation
+  // ✅ Navigate to Campaign Detail
   const navigateToDetail = (event: any) => {
-    const payload = {
-      name: event.title,
-      type: event.category,
-      image: event.image,
-      raisedFund: event.raisedFund,
-      targetFund: event.targetFund,
-      daysLeft: event.daysLeft,
-      targetReachedPercent: Math.round(
-        (event.raisedFund / event.targetFund) * 100
-      ),
-      description: event.description ?? "",
-    };
-
     router.push({
       pathname: "/donation_stack/CampaignDetail",
-      params: { event: JSON.stringify(payload) },
+      params: { id: event.id },
     });
   };
 
@@ -140,9 +156,18 @@ export default function Explore({
     setCurrentPage(pageIndex);
   };
 
+  if (loading) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#EA2934" />
+        <Text style={styles.loaderText}>Loading campaigns...</Text>
+      </View>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      {/* ✅ Show selected filters */}
+      {/* ✅ Selected Filters */}
       {selectedFilters.length > 0 && (
         <View style={styles.filterChipsWrapper}>
           <ScrollView
@@ -166,8 +191,8 @@ export default function Explore({
         </View>
       )}
 
-      {/* ✅ Show search result count */}
-      {!normalizedQuery && selectedFilters.length === 0 && (
+      {/* ✅ Featured Campaigns */}
+      {featured.length > 0 && !normalizedQuery && selectedFilters.length === 0 && (
         <>
           <View style={styles.featureHeadingRow}>
             <Text style={styles.featureHeading}>Featured Campaigns</Text>
@@ -195,20 +220,23 @@ export default function Explore({
                 onMomentumScrollEnd={handleScrollEnd}
                 contentContainerStyle={styles.cardsRow}
               >
-                {allEvents.map((event) => (
+                {featured.map((event) => (
                   <View key={event.id} style={styles.cardWrapper}>
                     <DonationEventsCard
                       key={event.id}
-                      type={event.category}
-                      name={event.title}
-                      raisedFund={event.raisedFund}
-                      targetFund={event.targetFund}
-                      daysLeft={event.daysLeft}
+                      type={event.campaignType}
+                      name={event.name}
+                      raisedFund={Number(event.raisedAmount || 0)}
+                      targetFund={Number(event.goalAmount || 1)}
+                      daysLeft={getDaysLeft(event.endDate)}
                       targetReachedPercent={Math.round(
-                        (event.raisedFund / event.targetFund) * 100
+                        (Number(event.raisedAmount || 0) /
+                          Number(event.goalAmount || 1)) *
+                          100
                       )}
-                      isBookmarked={event.isBookmarked}
-                      image={event.image}
+                      isBookmarked={savedIds.includes(event.id)} // ✅ sync state
+                      image={{ uri: event.coverImageUrl }}
+                      onBookmarkToggle={() => toggleBookmark(event.id)} // ✅ toggle action
                       onPress={() => navigateToDetail(event)}
                     />
                   </View>
@@ -218,7 +246,7 @@ export default function Explore({
               <View style={styles.dotsContainer}>
                 <ScrollDots
                   currentDot={currentPage + 1}
-                  totalDots={allEvents.length}
+                  totalDots={featured.length}
                 />
               </View>
             </View>
@@ -226,13 +254,23 @@ export default function Explore({
         </>
       )}
 
-      {/* ✅ List of filtered campaigns */}
+      {/* ✅ Ongoing Campaigns */}
       <View style={styles.listSection}>
-        {filteredEvents.length > 0 ? (
-          filteredEvents.map((event) => (
+        <Text style={styles.sectionTitle}>On Going Initiatives</Text>
+        <Text style={styles.sectionDescription}>
+          List of all the live campaigns under GTA
+        </Text>
+        {filteredCharities.length > 0 ? (
+          filteredCharities.map((event) => (
             <EventCampaignCard
               key={event.id}
-              {...event}
+              title={event.name}
+              image={{ uri: event.coverImageUrl }}
+              raisedFund={Number(event.raisedAmount || 0)}
+              targetFund={Number(event.goalAmount || 1)}
+              daysLeft={getDaysLeft(event.endDate)}
+              isBookmarked={savedIds.includes(event.id)} // ✅ sync visual state
+              onBookmarkToggle={() => toggleBookmark(event.id)} 
               onPress={() => navigateToDetail(event)}
             />
           ))
@@ -250,6 +288,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8f8f8",
     paddingTop: verticalScale(5),
   },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loaderText: {
+    marginTop: 10,
+    color: "#555",
+  },
   featureHeadingRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -259,23 +306,18 @@ const styles = StyleSheet.create({
   },
   carouselContainer: {
     height: verticalScale(350),
-    position: "relative",
     marginTop: verticalScale(4),
     paddingVertical: verticalScale(6),
   },
   dotsContainer: { alignItems: "center" },
   cardsRow: { flexDirection: "row" },
   cardWrapper: { width: width, paddingHorizontal: horizontalScale(10) },
-
   featureHeading: {
     fontSize: moderateScale(16),
     fontWeight: "800",
     color: "#434343",
   },
-  eyeButton: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
+  eyeButton: { flexDirection: "row", alignItems: "center" },
   eyeLabel: {
     fontSize: moderateScale(14),
     color: "#434343",
@@ -299,10 +341,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: "#eee",
   },
-  filterChipsContainer: {
-    paddingHorizontal: horizontalScale(10),
-    paddingTop: verticalScale(8),
-  },
   filterRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -323,10 +361,18 @@ const styles = StyleSheet.create({
     marginRight: 6,
     fontSize: moderateScale(13),
   },
-  searchResultText: {
-    marginLeft: horizontalScale(14),
-    marginVertical: verticalScale(6),
-    color: "#555",
+  sectionTitle: {
+    fontSize: moderateScale(16),
+    fontWeight: "800",
+    marginBottom: verticalScale(8),
+    color: "#434343",
+    marginLeft: horizontalScale(8),
+  },
+  sectionDescription: {
+    fontSize: moderateScale(14),
     fontWeight: "600",
+    marginBottom: verticalScale(8),
+    marginLeft: horizontalScale(8),
+    color: "gray",
   },
 });

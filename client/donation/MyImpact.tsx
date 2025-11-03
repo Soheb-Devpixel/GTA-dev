@@ -1,16 +1,18 @@
 import EventCampaignCard from "@/components/ui/EventCampaignCard";
 import Headdings from "@/components/ui/headdings";
 import TabsNew from "@/components/ui/TabsNew";
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   ScrollView,
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
 import { MaterialIcons } from "@expo/vector-icons";
+import { fetchCharities } from "@/services/charityServices";
 import {
   horizontalScale,
   moderateScale,
@@ -37,102 +39,80 @@ export default function MyImpact({
   setSelectedFilters,
 }: MyImpactProps) {
   const [selectedTab, setSelectedTab] = useState(0);
+  const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // 🧩 Sample campaign data
-  const campaigns = [
-    {
-      id: 1,
-      title: "Building Old Age Home",
-      category: "Community",
-      raisedFund: 250000,
-      targetFund: 500000,
-      daysLeft: 12,
-      image: require("@/assets/images/gta1.jpg"),
-      isBookmarked: false,
-      status: "inProgress",
-      description: "Helping the elderly by building safe housing facilities.",
-    },
-    {
-      id: 2,
-      title: "Scholarships for Students",
-      category: "Education",
-      raisedFund: 250000,
-      targetFund: 500000,
-      daysLeft: 10,
-      image: require("@/assets/images/gta2.jpeg"),
-      isBookmarked: true,
-      status: "inProgress",
-      description: "Providing scholarships for underprivileged students.",
-    },
-    {
-      id: 3,
-      title: "Flood Relief Support",
-      category: "Social Causes",
-      raisedFund: 500000,
-      targetFund: 500000,
-      daysLeft: 0,
-      image: require("@/assets/images/gta3.jpg"),
-      isBookmarked: true,
-      status: "finished",
-      description: "Supporting flood-affected families with relief material.",
-    },
-    {
-      id: 4,
-      title: "Tree Plantation Drive",
-      category: "Environment",
-      raisedFund: 500000,
-      targetFund: 500000,
-      daysLeft: 0,
-      image: require("@/assets/images/gta1.jpg"),
-      isBookmarked: false,
-      status: "finished",
-      description:
-        "Promoting green spaces through a large-scale plantation drive.",
-    },
-  ];
-
-  // 🔍 Normalize and memoize search query
   const normalizedQuery = searchText.trim().toLowerCase();
+  const userId = "1GMU34TOKfyLT7QlSVnT"; // ✅ your Firestore user id
 
-  // 🧮 Filter by tab (All / In Progress / Finished)
-  const tabFilteredCampaigns =
-    selectedTab === 0
-      ? campaigns
-      : selectedTab === 1
-      ? campaigns.filter((c) => c.status === "inProgress")
-      : campaigns.filter((c) => c.status === "finished");
+  // ✅ Fetch campaigns user donated to
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const allCharities = await fetchCharities();
+        console.log("📦 All campaigns:", allCharities.length);
+
+        // ✅ Filter campaigns where this user donated
+        const myCampaigns = allCharities.filter((c: any) =>
+          c.donors?.some?.((d: any) => d.userId === userId)
+        );
+
+        console.log("🎯 My donated campaigns:", myCampaigns);
+        setCampaigns(myCampaigns);
+      } catch (err: any) {
+        console.error("❌ Error fetching campaigns:", err?.response?.data || err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  // 🧮 Classify campaigns into All / In Progress / Finished
+  const tabFilteredCampaigns = useMemo(() => {
+    const now = new Date().getTime();
+
+    const classify = (c: any) => {
+      const endTime = c.endDate?._seconds
+        ? c.endDate._seconds * 1000
+        : new Date(c.endDate).getTime();
+      return endTime < now ? "finished" : "inprogress";
+    };
+
+    const all = campaigns;
+    const inProgress = campaigns.filter((c) => classify(c) === "inprogress");
+    const finished = campaigns.filter((c) => classify(c) === "finished");
+
+    if (selectedTab === 1) return inProgress;
+    if (selectedTab === 2) return finished;
+    return all;
+  }, [campaigns, selectedTab]);
 
   // 🔍 Combine search + filters
   const filteredCampaigns = useMemo(() => {
     let result = tabFilteredCampaigns;
 
-    // ✅ Search filter
+    // Search
     if (normalizedQuery) {
       result = result.filter((c) =>
-        c.title.toLowerCase().includes(normalizedQuery)
+        c.name?.toLowerCase().includes(normalizedQuery)
       );
     }
 
-    // ✅ Category filter
+    // Category filters
     if (selectedFilters.categories.length > 0) {
       result = result.filter((c) =>
         selectedFilters.categories.some((cat) =>
-          c.category.toLowerCase().includes(cat.toLowerCase())
+          c.campaignType?.toLowerCase().includes(cat.toLowerCase())
         )
       );
     }
 
-    // ✅ GroupType (placeholder logic)
-    if (selectedFilters.groupType && selectedFilters.groupType !== "All") {
-      result = result.filter(() =>
-        selectedFilters.groupType === "Public" ? true : false
-      );
-    }
-
     return result;
-  }, [normalizedQuery, selectedTab, selectedFilters]);
+  }, [tabFilteredCampaigns, normalizedQuery, selectedFilters]);
 
-  // 🗑 Remove filter chip
+  // 🗑 Remove active filter
   const removeFilter = (filter: string) => {
     if (!setSelectedFilters) return;
     const updated = {
@@ -142,26 +122,47 @@ export default function MyImpact({
     setSelectedFilters(updated);
   };
 
-  // 🚀 Navigate to CampaignDetail
+  // ✅ Navigate to details
   const navigateToDetail = (campaign: any) => {
-    const payload = {
-      name: campaign.title,
-      type: campaign.category,
-      image: campaign.image,
-      raisedFund: campaign.raisedFund,
-      targetFund: campaign.targetFund,
-      daysLeft: campaign.daysLeft,
-      targetReachedPercent: Math.round(
-        (campaign.raisedFund / campaign.targetFund) * 100
-      ),
-      description: campaign.description,
-    };
-
     router.push({
       pathname: "/donation_stack/CampaignDetail",
-      params: { event: JSON.stringify(payload) },
+      params: { id: campaign.id },
     });
   };
+
+  // 🧮 Days left calculator
+  const getDaysLeft = (endDate: any) => {
+    try {
+      const end = endDate?._seconds
+        ? endDate._seconds * 1000
+        : new Date(endDate).getTime();
+      const diff = end - Date.now();
+      return diff > 0 ? Math.ceil(diff / (1000 * 60 * 60 * 24)) : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  // 🕒 Loading UI
+  if (loading) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color="#EA2934" />
+        <Text style={styles.loaderText}>Loading your campaigns...</Text>
+      </View>
+    );
+  }
+
+  // ✅ Count tabs
+  const now = Date.now();
+  const inProgressCount = campaigns.filter((c) => {
+    const end = c.endDate?._seconds
+      ? c.endDate._seconds * 1000
+      : new Date(c.endDate).getTime();
+    return end > now;
+  }).length;
+
+  const finishedCount = campaigns.length - inProgressCount;
 
   return (
     <View style={styles.container}>
@@ -169,46 +170,27 @@ export default function MyImpact({
       <View style={styles.tabsWrapper}>
         <TabsNew
           tabs={[
-            { label: "All" },
-            { label: "In Progress" },
-            { label: "Finished" },
+            { label: `All (${campaigns.length})` },
+            { label: `In Progress (${inProgressCount})` },
+            { label: `Finished (${finishedCount})` },
           ]}
           defaultIndex={0}
           onTabChange={(index) => setSelectedTab(index)}
         />
       </View>
 
-      {/* 🔍 Search term + Filters row — moved ABOVE heading */}
-      {(searchText.length > 0 || selectedFilters.categories.length > 0) && (
+      {/* 🔍 Filter chips */}
+      {selectedFilters.categories.length > 0 && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterRow}
         >
-          {/* Search chip */}
-          {searchText.length > 0 && (
-            <View style={styles.filterChip}>
-              <Text style={styles.filterText}>{searchText}</Text>
-              <TouchableOpacity onPress={() => setSearchText?.("")}>
-                <MaterialIcons
-                  name="close"
-                  size={moderateScale(16)}
-                  color="#fff"
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Filter chips */}
           {selectedFilters.categories.map((filter) => (
             <View key={filter} style={styles.filterChip}>
               <Text style={styles.filterText}>{filter}</Text>
               <TouchableOpacity onPress={() => removeFilter(filter)}>
-                <MaterialIcons
-                  name="close"
-                  size={moderateScale(16)}
-                  color="#fff"
-                />
+                <MaterialIcons name="close" size={moderateScale(16)} color="#fff" />
               </TouchableOpacity>
             </View>
           ))}
@@ -218,23 +200,25 @@ export default function MyImpact({
       {/* 🏷️ Heading */}
       <Headdings
         title="Track Progress"
-        subtitle="Updates and reports from the campaigns you support."
+        subtitle="Monitor all campaigns you’ve supported."
       />
 
       {/* 📋 Campaign List */}
       <ScrollView contentContainerStyle={styles.listContainer}>
         {filteredCampaigns.length === 0 ? (
-          <Text style={styles.noDataText}>No campaigns found</Text>
+          <View style={{ paddingVertical: verticalScale(40) }}>
+            <Text style={styles.noDataText}>No campaigns found</Text>
+          </View>
         ) : (
           filteredCampaigns.map((item) => (
             <EventCampaignCard
               key={item.id}
-              image={item.image}
-              title={item.title}
-              raisedFund={item.raisedFund}
-              targetFund={item.targetFund}
-              daysLeft={item.daysLeft}
-              isBookmarked={item.isBookmarked}
+              image={{ uri: item.coverImageUrl }}
+              title={item.name}
+              raisedFund={Number(item.raisedAmount || 0)}
+              targetFund={Number(item.goalAmount || 1)}
+              daysLeft={getDaysLeft(item.endDate)}
+              isBookmarked={false}
               onPress={() => navigateToDetail(item)}
             />
           ))
@@ -244,6 +228,7 @@ export default function MyImpact({
   );
 }
 
+// 🎨 Styles
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -252,6 +237,15 @@ const styles = StyleSheet.create({
   tabsWrapper: {
     flexDirection: "row",
     justifyContent: "center",
+  },
+  loaderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loaderText: {
+    marginTop: 10,
+    color: "#555",
   },
   listContainer: {
     paddingHorizontal: horizontalScale(10),
@@ -269,7 +263,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#EA2934",
-    paddingHorizontal: horizontalScale(10),
+    paddingHorizontal: horizontalScale(12),
     paddingVertical: verticalScale(6),
     borderRadius: 20,
   },
@@ -282,6 +276,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: "#999",
     fontSize: moderateScale(14),
-    marginTop: verticalScale(20),
+    marginTop: verticalScale(40),
   },
 });

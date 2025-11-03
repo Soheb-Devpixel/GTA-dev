@@ -1,17 +1,16 @@
-// ...existing code...
+import React, { useState, useEffect } from "react";
+import { StyleSheet, View } from "react-native";
 import SearchBar from "@/components/ui/SearchBar";
 import Tabs from "@/components/ui/Tabs";
 import MyImpact from "@/donation/MyImpact";
 import Saved from "@/donation/Saved";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import Explore from "./Explore"; // ✅ import your Explore component
+import Explore from "./Explore";
 import { horizontalScale, verticalScale } from "../theme/Metrics";
 import FilterButton from "@/components/ui/FilterButton";
 import FilterModal from "@/components/ui/FilterModal";
-import Header from "@components/ui/Header";
-
-// ...existing code...
+import Header from "../components/ui/Header";
+import { getSavedCampaigns } from "../services/savedServices";
+import { fetchCharities } from "@/services/charityServices";
 
 export default function Index() {
   const [selectedTab, setSelectedTab] = useState(0);
@@ -20,27 +19,71 @@ export default function Index() {
   const [searchText, setSearchText] = useState("");
   const [appliedFilters, setAppliedFilters] = useState([]);
 
+  // ✅ new states for counts
+  const [savedCount, setSavedCount] = useState(0);
+  const [impactCount, setImpactCount] = useState(0);
+
+  // ⚙️ use your logged-in userId here
+  const userId = "1GMU34TOKfyLT7QlSVnT";
+
   const openFilters = () => {
     setModalKey((k) => k + 1);
     setShowFilter(true);
   };
 
+  // ✅ Fetch Saved tab count
+  const fetchSavedCount = async () => {
+    try {
+      const saved = await getSavedCampaigns(userId);
+      setSavedCount(saved.length || 0);
+    } catch (err) {
+      console.log("❌ Error fetching saved count:", err.message);
+    }
+  };
+
+  // ✅ Fetch My Impact tab count
+  const fetchImpactCount = async () => {
+    try {
+      const data = await fetchCharities();
+      const mine = data.filter(
+        (c) => c?.donors?.some?.((d) => d.userId === userId)
+      );
+      setImpactCount(mine.length || 0);
+    } catch (err) {
+      console.log("❌ Error fetching impact count:", err.message);
+    }
+  };
+
+  // ✅ load counts initially
+  useEffect(() => {
+    fetchSavedCount();
+    fetchImpactCount();
+  }, []);
+
+  // ✅ refresh count when switching tabs
+  useEffect(() => {
+    if (selectedTab === 1) fetchImpactCount();
+    if (selectedTab === 2) fetchSavedCount();
+  }, [selectedTab]);
+
   return (
     <View style={styles.container}>
       <Header />
+
+      {/* 🔖 Tabs with live count */}
       <View style={styles.tabs}>
         <Tabs
           tabs={[
             { label: "Explore" },
-            { label: "My Impact", count: 12 },
-            { label: "Saved", count: 12 },
+            { label: "My Impact", count: impactCount },
+            { label: "Saved", count: savedCount },
           ]}
           defaultIndex={0}
           onTabChange={(index) => setSelectedTab(index)}
         />
       </View>
 
-      {/* search + filter */}
+      {/* 🔍 Search + Filter */}
       <View style={styles.searchRow}>
         <View style={styles.searchBar}>
           <SearchBar onChangeText={setSearchText} value={searchText} />
@@ -51,14 +94,14 @@ export default function Index() {
         />
       </View>
 
-      {/* filter modal (reusable) */}
+      {/* 🎛 Filter Modal */}
       <FilterModal
         key={modalKey}
         visible={showFilter}
         onClose={() => setShowFilter(false)}
         selectedFilters={{
           categories: appliedFilters,
-          groupType: "All", // optional if you add later
+          groupType: "All",
           memberSize: null,
         }}
         onApply={(filters) => {
@@ -68,14 +111,16 @@ export default function Index() {
         }}
       />
 
-      {/* ✅ Render content based on tab */}
+      {/* ✅ Render tab content */}
       {selectedTab === 0 && (
         <Explore
           searchText={searchText}
           selectedFilters={appliedFilters}
           setSelectedFilters={setAppliedFilters}
+          onSavedChange={fetchSavedCount}
         />
       )}
+
       {selectedTab === 1 && (
         <MyImpact
           searchText={searchText}
@@ -89,6 +134,7 @@ export default function Index() {
           }
         />
       )}
+
       {selectedTab === 2 && (
         <Saved
           searchText={searchText}
@@ -101,6 +147,7 @@ export default function Index() {
           setSelectedFilters={(filters) =>
             setAppliedFilters(filters.categories || [])
           }
+          onSavedChange={fetchSavedCount} // 🔥 notify parent when save/un-save happens
         />
       )}
     </View>
@@ -124,10 +171,5 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
-  },
-  placeholder: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
   },
 });

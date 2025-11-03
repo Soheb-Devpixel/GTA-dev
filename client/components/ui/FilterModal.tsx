@@ -13,16 +13,21 @@ import {
   verticalScale,
   moderateScale,
 } from "../../theme/Metrics";
+import { fetchCharities } from "@/services/charityServices"; // ✅ Reuse your existing service
 
-type Props = {
+type FilterModalProps = {
   visible: boolean;
   onClose: () => void;
-  onApply?: (filters: any) => void;
+  onApply?: (filters: {
+    categories: string[];
+    groupType: string;
+    memberSize: string | null;
+  }) => void;
   selectedFilters?: {
     categories?: string[];
     groupType?: string;
     memberSize?: string | null;
-  }; // ✅ new prop for persistence
+  };
 };
 
 export default function FilterModal({
@@ -30,27 +35,36 @@ export default function FilterModal({
   onClose,
   onApply,
   selectedFilters = {},
-}: Props) {
+}: FilterModalProps) {
   const [activeTab, setActiveTab] = useState<"filters" | "sort">("filters");
-  const [groupType, setGroupType] = useState<"All" | "Public" | "Private">(
-    "All"
-  );
+  const [groupType, setGroupType] = useState<"All" | "Public" | "Private">("All");
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [memberSize, setMemberSize] = useState<string | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState<boolean>(false);
 
-  const categories = [
-    "Business",
-    "Real Estate",
-    "Sports",
-    "Culture & Arts",
-    "Cultural",
-    "Education",
-    "Tech & Startups",
-    "Social Causes",
-    "Others",
-  ];
+  // ✅ Fetch categories (campaignType) from backend
+  useEffect(() => {
+    const loadCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const data = await fetchCharities(); // ✅ same API as Explore
+        const allTypes = data
+          .map((c: any) => c.campaignType)
+          .filter((t: string) => !!t);
+        const uniqueTypes = [...new Set(allTypes)];
+        setCategories(uniqueTypes);
+      } catch (err: any) {
+        console.error("❌ Error fetching categories:", err.message);
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
 
-  // ✅ When modal opens, restore previous selections
+    if (visible) loadCategories();
+  }, [visible]);
+
+  // ✅ Restore previously selected filters
   useEffect(() => {
     if (visible && selectedFilters) {
       setGroupType((selectedFilters.groupType as any) || "All");
@@ -80,28 +94,19 @@ export default function FilterModal({
     groupType !== "All" || selectedCategories.length > 0 || memberSize !== null;
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.container}>
           {/* HEADER */}
           <View style={styles.header}>
             <Text style={styles.title}>Filter & Sort</Text>
-
             <View style={styles.headerRight}>
-              {/* ✅ Clear button enabled only when something selected */}
               <TouchableOpacity
                 onPress={clearAll}
                 disabled={!hasSelection}
                 style={[
                   styles.clearBtn,
-                  hasSelection
-                    ? styles.clearBtnActive
-                    : styles.clearBtnDisabled,
+                  hasSelection ? styles.clearBtnActive : styles.clearBtnDisabled,
                 ]}
               >
                 <Text
@@ -113,7 +118,6 @@ export default function FilterModal({
                   Clear
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
                 <MaterialIcons name="close" size={24} color="#111" />
               </TouchableOpacity>
@@ -181,69 +185,51 @@ export default function FilterModal({
 
                 {/* Categories */}
                 <Text style={styles.sectionTitle}>Category / Interests</Text>
-                <View style={styles.wrap}>
-                  <TouchableOpacity
-                    style={[
-                      styles.chip,
-                      selectedCategories.length === 0 && styles.chipActive,
-                    ]}
-                    onPress={() => setSelectedCategories([])}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        selectedCategories.length === 0 &&
-                          styles.chipTextActive,
-                      ]}
-                    >
-                      All
-                    </Text>
-                  </TouchableOpacity>
-
-                  {categories.map((c) => {
-                    const selected = selectedCategories.includes(c);
-                    return (
-                      <TouchableOpacity
-                        key={c}
-                        style={[styles.chip, selected && styles.chipActive]}
-                        onPress={() => toggleCategory(c)}
-                      >
-                        <Text
-                          style={[
-                            styles.chipText,
-                            selected && styles.chipTextActive,
-                          ]}
-                        >
-                          {c}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                {/* Member Size */}
-                <Text style={styles.sectionTitle}>Member Size</Text>
-                <View style={styles.row}>
-                  {["0–100", "100–500", "500–1000", "1000+"].map((m) => (
+                {loadingCategories ? (
+                  <Text style={{ color: "#999" }}>Loading categories...</Text>
+                ) : categories.length === 0 ? (
+                  <Text style={{ color: "#999" }}>No categories found</Text>
+                ) : (
+                  <View style={styles.wrap}>
                     <TouchableOpacity
-                      key={m}
                       style={[
                         styles.chip,
-                        memberSize === m && styles.chipActive,
+                        selectedCategories.length === 0 && styles.chipActive,
                       ]}
-                      onPress={() => setMemberSize(memberSize === m ? null : m)}
+                      onPress={() => setSelectedCategories([])}
                     >
                       <Text
                         style={[
                           styles.chipText,
-                          memberSize === m && styles.chipTextActive,
+                          selectedCategories.length === 0 &&
+                            styles.chipTextActive,
                         ]}
                       >
-                        {m}
+                        All
                       </Text>
                     </TouchableOpacity>
-                  ))}
-                </View>
+
+                    {categories.map((c) => {
+                      const selected = selectedCategories.includes(c);
+                      return (
+                        <TouchableOpacity
+                          key={c}
+                          style={[styles.chip, selected && styles.chipActive]}
+                          onPress={() => toggleCategory(c)}
+                        >
+                          <Text
+                            style={[
+                              styles.chipText,
+                              selected && styles.chipTextActive,
+                            ]}
+                          >
+                            {c}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
               </>
             ) : (
               <>
@@ -274,6 +260,7 @@ export default function FilterModal({
     </Modal>
   );
 }
+
 
 const styles = StyleSheet.create({
   backdrop: {

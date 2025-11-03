@@ -15,7 +15,8 @@ type EventCampaignCardProps = {
   targetFund: number;
   daysLeft: number;
   isBookmarked?: boolean;
-  onPress?: () => void; // <-- added
+  onBookmarkToggle?: () => void;
+  onPress?: () => void;
 };
 
 export default function EventCampaignCard({
@@ -25,7 +26,8 @@ export default function EventCampaignCard({
   targetFund,
   daysLeft,
   isBookmarked = false,
-  onPress, // <-- added
+  onBookmarkToggle,
+  onPress,
 }: EventCampaignCardProps) {
   const progress = raisedFund / targetFund;
   const percentage = Math.round(progress * 100);
@@ -33,25 +35,32 @@ export default function EventCampaignCard({
   const progressColor =
     percentage < 50 ? "#EA2934" : percentage < 80 ? "#FFB803" : "#3FBF62";
 
+  // ✅ Format currency in INR style
+  const formatINR = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
       <View style={styles.card}>
         <Image source={image} style={styles.image} />
         <View style={styles.content}>
           <Text style={styles.title}>{title}</Text>
+
+          {/* ✅ Rupee formatted Raised & Target values */}
           <View style={styles.amountRow}>
             <Text style={styles.amountText}>
-              Raised: ${raisedFund.toLocaleString()}
+              Raised: {formatINR(raisedFund)}
             </Text>
             <Text style={styles.amountText}>
-              Target: ${targetFund.toLocaleString()}
+              Target: {formatINR(targetFund)}
             </Text>
           </View>
+
           <ProgressBar
             progress={progress}
             color={progressColor}
             style={styles.progressBar}
           />
+
           <View style={styles.footerRow}>
             <Text style={[styles.statusText, { color: progressColor }]}>
               {percentage}% target reached
@@ -63,12 +72,14 @@ export default function EventCampaignCard({
                 color="#FFB803"
               />
               <Text style={styles.daysLeft}>{daysLeft}d left</Text>
-              <MaterialIcons
-                name={isBookmarked ? "bookmark" : "bookmark-border"}
-                size={moderateScale(18)}
-                color="#FFB803"
-                style={{ marginLeft: horizontalScale(8) }}
-              />
+              <TouchableOpacity onPress={onBookmarkToggle}>
+                <MaterialIcons
+                  name={isBookmarked ? "bookmark" : "bookmark-border"}
+                  size={moderateScale(18)}
+                  color="#FFB803"
+                  style={{ marginLeft: horizontalScale(8) }}
+                />
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -92,7 +103,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   image: {
-    width: "30%", // ✅ Use % instead of fixed scaling
+    width: "30%",
     aspectRatio: 1,
     borderTopLeftRadius: moderateScale(12),
     borderBottomLeftRadius: moderateScale(12),
