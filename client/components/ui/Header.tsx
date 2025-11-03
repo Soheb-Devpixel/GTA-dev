@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -12,8 +12,8 @@ import Octicons from "@expo/vector-icons/Octicons";
 import { MaterialIcons } from "@expo/vector-icons";
 import { usePathname,useRouter } from "expo-router";
 import { router } from "expo-router";
-
-
+import LoginPromptModal from "@components/ui/LoginPromptModal";
+import { useAuth } from "@/contexts/AuthContext";
 
 import {
   horizontalScale,
@@ -38,10 +38,12 @@ export default function Header({
     notifications = 0,
     isUserLoggedIn = false,
     avatar = null,
-    isLocationEnabled = true,
+    isLocationEnabled = false,
     topInset = 0,
     }: HeaderProps) {
 
+  const { user } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const pathname = usePathname();
   console.log("Current Pathname:", pathname);
   const isHome = pathname === "/";
@@ -59,6 +61,14 @@ export default function Header({
   
   // Add extra padding for specific devices like Pixel 6
   const finalTopPadding = topPadding + extraPadding;
+
+  const handleProfilePress = () => {
+    if (user) {
+      router.push("/profile");
+    } else {
+      setShowLoginModal(true);
+    }
+  };
 
   return (
     <View style={[styles.safeArea, { paddingTop: finalTopPadding }]}>
@@ -102,22 +112,23 @@ export default function Header({
           )}
         </TouchableOpacity>
 
-     {/* 👤 Profile Icon */}
-<TouchableOpacity onPress={() => router.push("/profile")}>
-  <View style={styles.avatarContainer}>
-    {isUserLoggedIn && avatar ? (
-      <Image source={{ uri: avatar }} style={styles.profileImage} />
-    ) : (
-      <MaterialIcons name="person" size={26} color="#888" />
-    )}
-  </View>
-</TouchableOpacity>
-
-
-
-
+        {/* 👤 Profile Icon */}
+        <TouchableOpacity onPress={handleProfilePress}>
+          <View style={styles.avatarContainer}>
+            {isUserLoggedIn && avatar ? (
+              <Image source={{ uri: avatar }} style={styles.profileImage} />
+            ) : (
+              <MaterialIcons name="person" size={26} color="#888" />
+            )}
+          </View>
+        </TouchableOpacity>
         </View>
       </View>
+      <LoginPromptModal
+        visible={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+      />
+
     </View>
   );
 }

@@ -1,77 +1,88 @@
 import { db } from "../config/firebase.js";
 import { generateOTP } from "../utils/generateOTP.js";
-import bcrypt from "bcryptjs";
-import nodemailer from "nodemailer";
-import twilio from "twilio";
+import transporter from "../utils/mailTransporter.js";
 
-// (optional) configure Twilio for SMS
-const twilioClient = twilio(
-  process.env.TWILIO_ACCOUNT_SID || "",
-  process.env.TWILIO_AUTH_TOKEN || ""
-);
-
-// (optional) configure nodemailer for email
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.SMTP_EMAIL,
-    pass: process.env.SMTP_PASSWORD,
-  },
-});
-
-export const signupSendOtp = async (req, res) => {
-  console.log("came here")
-
+/**
+ * @desc Send OTP to email and store in Firestore
+ * @route POST /api/auth/send-otp
+ */
+export const sendOtp = async (req, res) => {
+    console.log("🚀 Received request to send OTP:", req.body);
   try {
-    const { email, phone, password } = req.body;
+    const { email, fullName } = req.body;
 
-    if (!email && !phone)
-      return res.status(400).json({ error: "Email or phone required" });
-    if (!password)
-      return res.status(400).json({ error: "Password required" });
-
-    // hash password early so we can store it safely
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const otp = generateOTP();
-
-    // store a temporary record
-    const tempRef = db.collection("pendingSignups");
-    const newDoc = await tempRef.add({
-      email: email || null,
-      phone: phone || null,
-      password: hashedPassword,
-      otp,
-      createdAt: new Date().toISOString(),
-      verified: false,
-    });
-
-    // send OTP (mock or real)
-    if (email) {
-      await transporter.sendMail({
-        from: `"GTA App" <${process.env.SMTP_EMAIL}>`,
-        to: email,
-        subject: "GTA Verification Code",
-        text: `Your verification code is ${otp}`,
-      });
-      console.log(`📧 Sent OTP ${otp} to email ${email}`);
-    } else if (phone) {
-      if (process.env.TWILIO_PHONE_NUMBER) {
-        await twilioClient.messages.create({
-          from: process.env.TWILIO_PHONE_NUMBER,
-          to: phone,
-          body: `Your GTA verification code is ${otp}`,
-        });
-      }
-      console.log(`📱 Sent OTP ${otp} to phone ${phone}`);
+    if (!email) {
+      return res.status(400).json({ success: false, message: "Email is required" });
     }
 
-    res.status(200).json({
-      message: "OTP sent successfully.",
-      tempUserId: newDoc.id,
-      via: email ? "email" : "phone",
+    const otp = generateOTP();
+    const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
+
+    console.log(`🔐 Generated OTP ${otp} for ${email}, expires at ${new Date(expiresAt).toISOString()}`);
+
+    // Store OTP in Firestore
+    const otpRef = db.collection("pendingOtps").doc(email);
+    await otpRef.set({
+      email,
+      otp,
+      expiresAt,
+      verified: false,
+      createdAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error("Signup send OTP error:", err);
-    res.status(500).json({ error: err.message });
+
+
+    // Send OTP via email
+    await transporter.sendMail({
+      from: `"GTA App" <${process.env.SMTP_EMAIL}>`,
+      to: email,
+      subject: "Your GTA Verification Code",
+      text: `Hi ${fullName || ""}, your verification code is ${otp}. It expires in 5 minutes.`,
+    });
+
+    console.log(`📧 Sent OTP ${otp} to ${email}`);
+    return res.status(200).json({ success: true, message: "OTP sent successfully" });
+  } catch (error) {
+    console.error("❌ Error sending OTP:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * @desc Verify OTP and clear it from Firestore
+ * @route POST /api/auth/verify-otp
+ */
+export const verifyOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ success: false, message: "Email and OTP are required" });
+    }
+
+    const otpDoc = await db.collection("pendingOtps").doc(email).get();
+
+    if (!otpDoc.exists) {
+      return res.status(404).json({ success: false, message: "OTP not found or already verified." });
+    }
+
+    const data = otpDoc.data();
+
+    if (Date.now() > data.expiresAt) {
+      await db.collection("pendingOtps").doc(email).delete();
+      return res.status(400).json({ success: false, message: "OTP expired. Please request a new one." });
+    }
+
+    if (data.otp !== otp) {
+      return res.status(400).json({ success: false, message: "Invalid OTP." });
+    }
+
+    // Valid OTP → delete it
+    await db.collection("pendingOtps").doc(email).delete();
+
+    console.log(`✅ OTP verified and deleted for ${email}`);
+    return res.status(200).json({ success: true, message: "OTP verified successfully" });
+  } catch (error) {
+    console.error("❌ Error verifying OTP:", error);
+    res.status(500).json({ success: false, message: error.message });
   }
 };

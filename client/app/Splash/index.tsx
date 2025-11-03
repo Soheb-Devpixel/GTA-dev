@@ -9,23 +9,23 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
+import * as ExpoSplashScreen from "expo-splash-screen";
 
-export default function SplashScreen() {
+
+ExpoSplashScreen.preventAutoHideAsync(); // Keep the splash screen visible while we fetch resources
+export default function SplashScreenComponent() {
   const router = useRouter();
 
   useEffect(() => {
+    const prepare = async () => {
+      await ExpoSplashScreen.hideAsync();
+    };
+    prepare();
     const timer = setTimeout(() => {
       router.replace("/(tabs)");
     }, 2500);
     return () => clearTimeout(timer);
   }, []);
-
-  const handleLoginPress = () => {
-    router.push("/auth/Login"); // 👈 Redirect to Login page
-  };
-  const handleSignupPress = () => {
-    router.push("/auth/Signup"); // 👈 Redirect to Signup page
-  }
 
   return (
     <ImageBackground
@@ -50,7 +50,7 @@ export default function SplashScreen() {
           </Text>
         </View>
 
-        
+      
       </View>
     </ImageBackground>
   );

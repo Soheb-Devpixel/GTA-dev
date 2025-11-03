@@ -7,6 +7,7 @@ import {  verticalScale } from "../theme/Metrics"
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
 import { router } from 'expo-router'
+import {fetchEvents} from '../services/eventServices'
 
 export default function Explore() {
 

@@ -8,9 +8,12 @@ import {
   SafeAreaView,
   ScrollView,
   Image,
+  Alert,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "@/configs/firebaseClient"; // ✅ your firebase client config
 import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
 
 export default function Login() {
@@ -19,9 +22,44 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const handleFocus = (field: string) => setFocusedField(field);
   const handleBlur = () => setFocusedField(null);
+
+  const handleLogin = async () => {
+    const value = emailOrPhone.trim();
+
+    if (!value || !password) {
+      Alert.alert("Missing Fields", "Please enter your email and password.");
+      return;
+    }
+
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+    if (!isEmail) {
+      Alert.alert("Invalid Email", "Please enter a valid email address.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const userCredential = await signInWithEmailAndPassword(auth, value, password);
+      const user = userCredential.user;
+      console.log("Logged in user:", user);
+
+      router.push("/(tabs)");
+    } catch (error: any) {
+      console.error("Login Error:", error);
+      let message = "Something went wrong.";
+      if (error.code === "auth/user-not-found") message = "No user found with this email.";
+      else if (error.code === "auth/wrong-password") message = "Incorrect password.";
+      else if (error.code === "auth/invalid-email") message = "Invalid email address.";
+      Alert.alert("Login Failed", message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const renderFloatingInput = (
     label: string,
@@ -34,7 +72,6 @@ export default function Login() {
 
     return (
       <View style={styles.inputContainer}>
-        {/* Floating Label */}
         <Text
           style={[
             styles.floatingLabel,
@@ -44,7 +81,6 @@ export default function Login() {
           {label}
         </Text>
 
-        {/* Input Wrapper with optional Eye Icon */}
         <View
           style={[
             styles.inputWrapper,
@@ -59,6 +95,10 @@ export default function Login() {
             onBlur={handleBlur}
             onChangeText={setValue}
             secureTextEntry={isPassword ? !showPassword : false}
+            autoCapitalize="none"
+            keyboardType={
+              fieldKey === "email" ? "email-address" : "default"
+            }
           />
           {isPassword && (
             <TouchableOpacity
@@ -98,11 +138,17 @@ export default function Login() {
 
         {/* Floating Input Fields */}
         <View style={styles.form}>
-          {renderFloatingInput("Email Id / Phone No.", emailOrPhone, setEmailOrPhone, "email")}
+          {renderFloatingInput("Email Id", emailOrPhone, setEmailOrPhone, "email")}
           {renderFloatingInput("Password", password, setPassword, "password", true)}
 
-          <TouchableOpacity style={styles.loginButton}>
-            <Text style={styles.loginButtonText}>Login</Text>
+          <TouchableOpacity
+            style={[styles.loginButton, loading && { opacity: 0.6 }]}
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            <Text style={styles.loginButtonText}>
+              {loading ? "Logging in..." : "Login"}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -138,59 +184,34 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-    marginTop: verticalScale(20),
-  },
+  container: { flex: 1, backgroundColor: "#fff", marginTop: verticalScale(20) },
   scrollContent: {
     paddingHorizontal: horizontalScale(24),
     paddingTop: verticalScale(24),
     paddingBottom: verticalScale(40),
   },
-
-  // Header
   header: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: verticalScale(30),
   },
-  backButton: {
-    marginRight: horizontalScale(8),
-  },
-
-  // Title
+  backButton: { marginRight: horizontalScale(8) },
   titleSection: {
     alignItems: "center",
     marginBottom: verticalScale(40),
     gap: verticalScale(8),
   },
-  loginTitle: {
-    fontSize: 32,
-    fontWeight: "700",
-    color: "#373737",
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#9B9B9B",
-  },
-
-  /** Floating Inputs **/
-  form: {
-    marginBottom: verticalScale(20),
-    gap: verticalScale(16),
-  },
-  inputContainer: {
-    width: "100%",
-    position: "relative",
-  },
+  loginTitle: { fontSize: 32, fontWeight: "700", color: "#373737" },
+  subtitle: { fontSize: 14, color: "#9B9B9B" },
+  form: { marginBottom: verticalScale(20), gap: verticalScale(16) },
+  inputContainer: { width: "100%", position: "relative" },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
     borderColor: "#E0E0E0",
     borderRadius: 99,
-    paddingHorizontal: horizontalScale(12), // reduced left padding
+    paddingHorizontal: horizontalScale(12),
     height: verticalScale(50),
     backgroundColor: "#FFF",
   },
@@ -198,11 +219,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: "#333",
-    paddingVertical: 0, // keeps text vertically centered
+    paddingVertical: 0,
   },
   floatingLabel: {
     position: "absolute",
-    left: 26, // aligned with input text
+    left: 26,
     top: 14,
     backgroundColor: "#fff",
     paddingHorizontal: horizontalScale(6),
@@ -222,8 +243,6 @@ const styles = StyleSheet.create({
     height: "100%",
     paddingLeft: 8,
   },
-
-  // Login Button
   loginButton: {
     backgroundColor: "#EA2934",
     borderRadius: 12,
@@ -231,31 +250,19 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: verticalScale(8),
   },
-  loginButtonText: {
-    color: "#fff",
-    fontWeight: "600",
-    fontSize: 16,
-  },
-
-  // Divider
+  loginButtonText: { color: "#fff", fontWeight: "600", fontSize: 16 },
   dividerContainer: {
     flexDirection: "row",
     alignItems: "center",
     marginVertical: verticalScale(24),
   },
-  line: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#E0E0E0",
-  },
+  line: { flex: 1, height: 1, backgroundColor: "#E0E0E0" },
   orText: {
     marginHorizontal: horizontalScale(10),
     color: "#212121",
     fontSize: 12,
     fontWeight: "600",
   },
-
-  // Google Button
   googleButton: {
     alignSelf: "center",
     borderWidth: 1,
@@ -265,12 +272,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  googleImage: {
-    width: 48,
-    height: 48,
-  },
-
-  // Footer
+  googleImage: { width: 48, height: 48 },
   footerText: {
     textAlign: "center",
     color: "#373737",

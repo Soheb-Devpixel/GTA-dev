@@ -7,7 +7,6 @@ import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
 import SectionSeparator from "../components/ui/SectionSeparator";
 import Header from "@components/ui/Header";
-import { router } from "expo-router";
 
 
 
@@ -19,42 +18,6 @@ export default function Index() {
    { id: 4, image: require("@/assets/images/gta4.jpg"), title: "Universal Progress Expo", venue: "Expo Center", location: "Mumbai", date: "27 & 28 Dec, 2025", isRegistered: false, isSaved:false, attendees: 150 },
  ];
 
-
-
-
-
-
-//  const trendingPosts = [
-//    {
-//      id: 1,
-//      authorName: "Abhi Kankanala",
-//      timeAgo: "2d ago",
-//      text: "Volleyball is rising, and so are we. Let’s fly!",
-//      thumbnail: require("@/assets/images/gta3.jpg"),
-//      likes: 12,
-//      comments: 4,
-//    },
-//    {
-//      id: 2,
-//      authorName: "Sharvil Kotian",
-//      timeAgo: "6d ago",
-//      text:
-//        "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
-//      likes: 2,
-//      comments: 1,
-//    },
-//    {
-//      id: 3,
-//      authorName: "Naresh Daravath",
-//      timeAgo: "1d ago",
-//      text:
-//        "First time trying volleyball, & I’m hooked. Joined the event for the first time!",
-
-
-//      likes: 2,
-//      comments: 1,
-//    },
-//  ];
 
 const trendingPosts = [
   {

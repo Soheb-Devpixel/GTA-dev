@@ -72,3 +72,39 @@ export const filterUsers = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+export const addNewUser = async (req, res) => {
+  try {
+    const { uid, email, fullName, role } = req.body;
+
+    if (!uid || !email || !fullName) {
+      return res.status(400).json({ message: "Missing required fields." });
+    }
+
+    const userRef = db.collection("Users").doc(uid);
+
+    // Create or overwrite user doc
+    await userRef.set({
+      fullName,
+      email,
+      role: role || "Member", // default role
+      isActive: true,         // default status
+      createdAt: new Date().toISOString(),
+    });
+
+    console.log(`✅ User ${fullName} (${uid}) added successfully.`);
+
+    return res.status(201).json({
+      success: true,
+      message: "User added successfully",
+      userId: uid,
+    });
+  } catch (error) {
+    console.error("❌ Error adding user:", error);
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
