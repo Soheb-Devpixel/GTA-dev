@@ -15,6 +15,7 @@ interface PostsSectionProps {
   trendingPosts: Post[];
   defaultTab?: string;     // ✅ NEW — allows ActivityScreen to control initial tab
   newPostCount?: number;   // ✅ NEW — detects when a new post is added
+  groupId:string;
 }
 
 export default function PostsSection({
@@ -72,7 +73,7 @@ export default function PostsSection({
         showsVerticalScrollIndicator={false}
       >
         {selectedPostType.map((post) => (
-          <TrendingPost key={post.id} post={post} onPress={handlePostPress} />
+          <TrendingPost key={post.id} post={post}  />
         ))}
       </ScrollView>
     </View>

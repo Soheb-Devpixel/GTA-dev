@@ -75,11 +75,7 @@ export const deleteGroup = async (groupId: string) => {
   return response.data;
 };
 
-// ✅ Get group members
-export const fetchGroupMembers = async (groupId: string) => {
-  const response = await apiClient.get(`/groups/${groupId}/members`);
-  return response.data;
-};
+
 
 // ✅ Add member to a group
 export const addGroupMember = async (groupId: string, memberData: any) => {
@@ -91,4 +87,45 @@ export const addGroupMember = async (groupId: string, memberData: any) => {
 export const removeGroupMember = async (groupId: string, memberId: string) => {
   const response = await apiClient.delete(`/groups/${groupId}/members/${memberId}`);
   return response.data;
+};
+
+
+export const fetchGroupHeaderById = async (groupId: string): Promise<any> => {
+  console.log(groupId)
+  const { data } = await apiClient.get(`/groups/${groupId}`);
+  return data.group;
+};
+
+
+export const fetchGroupMembers = async (groupId: string): Promise<any[]> => {
+  try {
+    const { data } = await apiClient.get(`/groups/${groupId}/members`);
+    return data.members || [];
+  } catch (error: any) {
+    console.error("❌ Error fetching group members:", error);
+    throw error;
+  }
+};
+
+
+// 🔹 Fetch all events for a group
+export const fetchGroupEvents = async (groupId: string) => {
+  try {
+    const res = await apiClient.get(`/groupsEvents/${groupId}/events`);
+    return res.data?.events || [];
+  } catch (error) {
+    console.error("❌ Error fetching group events:", error);
+    throw error;
+  }
+};
+
+// 🔹 Fetch only upcoming events for a group
+export const fetchUpcomingGroupEvents = async (groupId: string) => {
+  try {
+    const res = await apiClient.get(`/groupsEvents/${groupId}/events/upcoming`);
+    return res.data?.events || [];
+  } catch (error) {
+    console.error("❌ Error fetching upcoming events:", error);
+    throw error;
+  }
 };

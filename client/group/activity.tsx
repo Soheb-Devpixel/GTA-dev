@@ -8,9 +8,10 @@ import SectionSeparator from "@components/ui/SectionSeparator";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import PostsSection from "./postSection";
 type ActivityScreenProps = {
-  posts?: any[]; // 🧩 from PostModal submissions
+  posts?: any[];
+  groupId:string;
 };
-export default function ActivityScreen({ posts = [] }: ActivityScreenProps) {
+export default function ActivityScreen({ posts = [], groupId }: ActivityScreenProps) {
   // 🔹 Sample data (you can replace with real data or props)
   const events = [
     {
@@ -153,7 +154,7 @@ export default function ActivityScreen({ posts = [] }: ActivityScreenProps) {
       <SectionSeparator />
 
       {/* 2️⃣ Posts Section */}
-      <PostsSection recentPosts={recentPosts} mostLiked={trendingPosts} oldestPosts={trendingPosts2} trendingPosts={trendingPosts}  defaultTab="Recent"   // ✅ always go to Recent when posts update
+      <PostsSection recentPosts={recentPosts} mostLiked={trendingPosts} oldestPosts={trendingPosts2} trendingPosts={trendingPosts}  defaultTab="Recent"  groupId={groupId}  // ✅ always go to Recent when posts update
   newPostCount={posts.length} />
       
     </ScrollView>

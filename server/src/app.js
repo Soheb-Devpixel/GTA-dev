@@ -10,6 +10,7 @@ import groupsRoutes from "./routes/groupsRoutes.js";
 import eventsRoutes from "./routes/eventRoutes.js";
 import charityRoutes from "./routes/charityRoutes.js";
 import postsRoutes from "./routes/postRoutes.js"
+import groupEventsRoutes from "./routes/groupEventsRoutes.js";
 
 
 
@@ -41,5 +42,6 @@ app.use("/api/groups", groupsRoutes)
 app.use("/api/events", eventsRoutes);
 app.use("/api/charity", charityRoutes);
 app.use("/api/posts", postsRoutes)
+app.use("/api/groupsEvents", groupEventsRoutes);
 // ========== EXPORT ==========
 export default app;

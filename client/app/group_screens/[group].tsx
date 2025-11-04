@@ -1,47 +1,59 @@
 /* eslint-disable import/no-unresolved */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import GroupHeader from "@components/ui/groupHeader";
-// eslint-disable-next-line import/no-unresolved
 import Tabs from "@components/ui/Tabs";
 import ActivityScreen from "../../group/activity";
 import EventsScreen from "../../group/events";
-import PeopleScreen from "../../group/people";
+import PeopleScreen from "../../group/members";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
-// eslint-disable-next-line import/no-unresolved
 import PostButton from "@components/ui/PostButton";
-import PostModal from "@/components/ui/PostModal"; // ✅ import your modal
+import PostModal from "@/components/ui/PostModal";
+import { fetchGroupHeaderById } from "@/services/groupServices";
+import Spinner from "@components/ui/spinner";
 
 export default function Group() {
-  // 🧠 Get group object from params
   const params = useLocalSearchParams();
-  // The params.group may come as a JSON string or individual fields depending on navigation
-  let group: any = {};
+  const groupId = params.groupId as string;
 
-  try {
-    // if you passed full JSON string
-    group =
-      typeof params.group === "string" ? JSON.parse(params.group) : params;
-  } catch (e) {
-    console.log("⚠️ Could not parse group params, using fallback fields");
-    group = params;
-  }
-  console.log("🫡 Loaded group:", group);
-
+  const [group, setGroup] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [selectedTab, setSelectedTab] = useState(0);
   const [showPostModal, setShowPostModal] = useState(false);
   const [posts, setPosts] = useState<any[]>([]);
+  const [membersCount, setMembersCount] = useState<number>(0);
+  const [eventsCount, setEventsCount] = useState<number>(0);
+
+  // 🧩 Fetch group details
+  useEffect(() => {
+    if (!groupId) return;
+    const fetchGroup = async () => {
+      try {
+        setLoading(true);
+        console.log("📡 Fetching group by ID:", groupId);
+        const res = await fetchGroupHeaderById(groupId);
+        console.log(res)
+        setGroup(res);
+        setMembersCount(res.membersCount)
+        setEventsCount(res.eventsCount)
+      } catch (err) {
+        console.error("❌ Error fetching group:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchGroup();
+  }, [groupId]);
 
   const tabItems = [
     { label: "Activity" },
-    { label: "Events", count: 12 },
-    { label: "People", count: 120 },
+    { label: "Events", count: eventsCount },
+    { label: "People", count: membersCount },
   ];
 
   const handleTabChange = (index: number) => setSelectedTab(index);
 
-  // ✅ Handle post submission
   const handleNewPost = (data: any) => {
     const newPost = {
       id: Date.now(),
@@ -52,21 +64,34 @@ export default function Group() {
       likes: 0,
       comments: 0,
     };
-
     setPosts((prev) => [newPost, ...prev]);
-    setSelectedTab(0); // auto-switch to Activity tab
+    setSelectedTab(0);
   };
+
+  // 🌀 Show spinner while loading
+  if (loading) return <Spinner fullScreen />;
+
+  // 🧩 Guard against null data
+  if (!group) {
+    return (
+      <View style={styles.container}>
+        <Spinner fullScreen  />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
       {/* 🏷️ Group Header */}
       <GroupHeader
-        name={group.name || "Group Name"}
-        type={group.type || "Public"}
+        name={group.groupName || "Group Name"}
+        type={group.visibility || "Public"}
         image={
-          group.image ||
+          group.groupImageUrl ||
           "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
         }
+        // membersCount={group.membersCount}
+        // country={group.country}
       />
 
       {/* 📌 Tabs */}
@@ -76,30 +101,32 @@ export default function Group() {
         onTabChange={handleTabChange}
       />
 
-      {/* 📜 Content */}
+      {/* 📜 Scrollable Content */}
       <ScrollView
         style={styles.scrollArea}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: verticalScale(50) }}
       >
-        {selectedTab === 0 && <ActivityScreen  posts={posts} />}
-        {selectedTab === 1 && <EventsScreen />}
-        {selectedTab === 2 && <PeopleScreen />}
+        {selectedTab === 0 && <ActivityScreen groupId={ group.groupId }/>}
+        {selectedTab === 1 && <EventsScreen groupId={groupId}/>}
+        {selectedTab === 2 && <PeopleScreen groupId={groupId}/>}
       </ScrollView>
-      <View style={styles.postButtonWrapper}>
-        <PostButton onPress={() => setShowPostModal(true)} />
-      </View>
 
       {/* 🧩 Post Modal */}
       <PostModal
         visible={showPostModal}
         onClose={() => setShowPostModal(false)}
-        groupName={group.name}
+        groupName={group.groupName}
         onSubmit={(data) => {
           handleNewPost(data);
           setShowPostModal(false);
         }}
       />
+
+      {/* ➕ Floating Post Button */}
+      <View style={styles.postButtonWrapper}>
+        <PostButton onPress={() => setShowPostModal(true)} />
+      </View>
     </View>
   );
 }
@@ -115,18 +142,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: horizontalScale(0),
   },
   postButtonWrapper: {
-    position: "absolute", // ✅ works across platforms (use absolute instead of fixed)
-    bottom: verticalScale(60), // distance from bottom of screen
-    right: horizontalScale(20), // distance from right edge
-    // backgroundColor: "#EA2934",    // GTA red
-    // borderRadius: 12,              // rounded rectangle corners
-    // paddingVertical: verticalScale(10),
-    // paddingHorizontal: horizontalScale(20),
-    // shadowColor: "#000",           // soft drop shadow
-    // shadowOpacity: 0.25,
-    // shadowRadius: 4,
-    // shadowOffset: { width: 0, height: 2 },
-    // elevation: 6,                  // Android shadow
-    // zIndex: 999,                   // stays above everything else
+    position: "absolute",
+    bottom: verticalScale(60),
+    right: horizontalScale(20),
   },
 });

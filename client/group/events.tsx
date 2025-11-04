@@ -1,81 +1,37 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, ScrollView, View } from "react-native";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
-import AllEvents from "./allEvents"; // 👈 your reusable list component
+import AllEvents from "./allEvents";
 import { verticalScale } from "@/theme/Metrics";
+import Spinner from "@components/ui/spinner";
+import { fetchGroupEvents, fetchUpcomingGroupEvents } from "@/services/groupServices";
 
-export default function EventsScreen() {
-  // Featured / carousel events
-  const featuredEvents = [
-    {
-      id: 1,
-      image: require("@/assets/images/gta1.jpg"),
-      title: "Sports Event November",
-      venue: "Akshaya Stadium",
-      location: "Hyderabad",
-      date: "Dec 27–28, 2025",
-      isRegistered: false,
-      isSaved: true,
-      attendees: 321,
-    },
-    {
-      id: 2,
-      image: require("@/assets/images/gta2.jpeg"),
-      title: "Global Innovation Summit 2026",
-      venue: "Tech Park",
-      location: "Bangalore",
-      date: "Jan 15–16, 2026",
-      isRegistered: false,
-      isSaved: false,
-      attendees: 512,
-    },
-    {
-      id: 3,
-      image: require("@/assets/images/gta3.jpg"),
-      title: "Int. Visionary Forum",
-      venue: "City Hall",
-      location: "Delhi",
-      date: "Feb 10, 2026",
-      isRegistered: false,
-      isSaved: true,
-      attendees: 210,
-    },
-  ];
+export default function EventsScreen({ groupId }: { groupId: string }) {
+  const [loading, setLoading] = useState(false);
+  const [featuredEvents, setFeaturedEvents] = useState<any[]>([]);
+  const [allEvents, setAllEvents] = useState<any[]>([]);
 
-  // All events list
-  const allEvents = [
-    {
-      id: 1,
-      title: "Global Innovation Summit 2025",
-      date: "27 & 28 Dec, 2025",
-      time: "06:00 PM IST",
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      attendees: 150,
-      isBookmarked: true,
-    },
-    {
-      id: 2,
-      title: "Int. Visionary Forum 2025",
-      date: "27 & 28 Dec, 2025",
-      time: "06:00 PM IST",
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      attendees: 132,
-      isBookmarked: false,
-    },
-    {
-      id: 3,
-      title: "Universal Progress Expo 2025",
-      date: "27 & 28 Dec, 2025",
-      time: "06:00 PM IST",
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      attendees: 210,
-      isBookmarked: true,
-    },
-  ];
+  useEffect(() => {
+    const getEvents = async () => {
+      try {
+        setLoading(true);
+        const upcoming = await fetchUpcomingGroupEvents(groupId);
+        const all = await fetchGroupEvents(groupId);
+
+        setFeaturedEvents(upcoming || []);
+        console.log("upcomming    .",upcoming)
+        setAllEvents(all || []);
+      } catch (e) {
+        console.log("❌ Error fetching events:", e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (groupId) getEvents();
+  }, [groupId]);
+
+  if (loading) return <Spinner />;
 
   return (
     <ScrollView
@@ -83,8 +39,10 @@ export default function EventsScreen() {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={{ paddingBottom: verticalScale(24) }}
     >
-      {/* 1️⃣ Featured / Upcoming Carousel */}
-      <ScrollableEvents events={featuredEvents} visible hideFeature={true} />
+      {/* 1️⃣ Featured / Upcoming Events */}
+      {featuredEvents.length > 0 && (
+        <ScrollableEvents events={featuredEvents} visible hideFeature={true} />
+      )}
 
       <SectionSeparator />
 

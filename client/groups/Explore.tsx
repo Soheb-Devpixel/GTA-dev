@@ -32,7 +32,7 @@ export default function ExploreGroupsSection() {
           console.log("🔄 Fetching groups...");
           const res = await fetchGroups();
           setRecommendedGroups(res)
-          console.log("✅ Groups fetched:", res);
+          // console.log("✅ Groups fetched:", res);
         } catch (err) {
           console.error("❌ Error fetching groups:", err);
           setError("Failed to load initial data. Please try again.");

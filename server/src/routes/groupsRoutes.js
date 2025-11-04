@@ -1,7 +1,6 @@
 import express from "express";
 import {
   getAllGroups,
-  getGroupById,
   createGroup,
   updateGroup,
   deleteGroup,
@@ -10,15 +9,21 @@ import {
   addGroupMember,
   updateGroupMember,
   deleteGroupMember,
-  loadGroupsWithMembers
+  loadGroupsWithMembers,
+  getGroupById,
+  getGroupMembersByGroupId
 } from "../controllers/groupsController.js";
 
 const router = express.Router();
 
+router.get("/:groupId/members",getGroupMembersByGroupId);
+
+// 🧩 Fetch minimal group info (header)
+router.get("/:groupId", getGroupById);
 // ---- Groups ----
 router.post("/groupsLoad", loadGroupsWithMembers)
 router.get("/", getAllGroups);
-router.get("/:groupId", getGroupById);
+// router.get("/:groupId/allInfo", getGroupById);
 router.post("/:groupId", createGroup);
 router.put("/:groupId", updateGroup);
 router.delete("/:groupId", deleteGroup);

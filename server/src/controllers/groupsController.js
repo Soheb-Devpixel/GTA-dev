@@ -19,20 +19,20 @@ export const getAllGroups = async (_req, res) => {
 };
 
 // ✅ Get single group by ID
-export const getGroupById = async (req, res) => {
-  console.log("came here")
-  try {
-    const { groupId } = req.params;
-    const doc = await db.collection("Groups").doc(groupId).get();
+// export const getGroupById = async (req, res) => {
+//   console.log("came here")
+//   try {
+//     const { groupId } = req.params;
+//     const doc = await db.collection("Groups").doc(groupId).get();
 
-    if (!doc.exists)
-      return res.status(404).json({ message: "Group not found" });
+//     if (!doc.exists)
+//       return res.status(404).json({ message: "Group not found" });
 
-    res.status(200).json({ groupId, ...doc.data() });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
+//     res.status(200).json({ groupId, ...doc.data() });
+//   } catch (error) {
+//     res.status(500).json({ error: error.message });
+//   }
+// };
 
 // ✅ Create a group (custom ID)
 export const createGroup = async (req, res) => {
@@ -239,3 +239,83 @@ export const loadGroupsWithMembers = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+
+// ✅ Fetch single group (for Group Header)
+export const getGroupById = async (req, res) => {
+  const { groupId } = req.params;
+
+  try {
+    const docRef = db.collection("Groups").doc(groupId);
+    const docSnap = await docRef.get();
+
+    if (!docSnap.exists) {
+      return res.status(404).json({ success: false, error: "Group not found" });
+    }
+
+    const data = docSnap.data() || {};
+
+    // 🔹 Return only minimal fields for header
+    const group = {
+      groupId: docSnap.id,
+      groupName: data.groupName || "",
+      visibility: data.visibility || "public",
+      groupImageUrl: data.groupImageUrl || "",
+      membersCount: data.membersCount ?? 0,
+      eventsCount: data.eventsCount,
+      country: data.country || null,
+    };
+    console.log(group)
+
+    return res.status(200).json({ success: true, group });
+  } catch (error) {
+    console.error("❌ Error fetching group:", error);
+    return res.status(500).json({ success: false, error: "Internal Server Error" });
+  }
+};
+
+
+
+
+// 🔹 GET /api/groups/:groupId/members
+export const getGroupMembersByGroupId = async (req, res) => {
+  const { groupId } = req.params;
+
+  try {
+    // 1️⃣ Fetch members subcollection for this group
+    const membersSnap = await db.collection("Groups").doc(groupId).collection("members").get();
+
+    if (membersSnap.empty) {
+      return res.status(200).json({ count: 0, members: [] });
+    }
+
+    const members = [];
+
+    // 2️⃣ Loop through members and join user info
+    for (const doc of membersSnap.docs) {
+      const memberData = doc.data();
+      const userId = doc.id;
+
+      // Fetch user details from Users collection
+      const userSnap = await db.collection("Users").doc(userId).get();
+      const userData = userSnap.exists ? userSnap.data() : {};
+
+      members.push({
+        userId,
+        fullName: userData.fullName || "Unknown",
+        email: userData.email || "",
+        joinedDate: memberData.joinedDate || null,
+      });
+    }
+
+    return res.status(200).json({
+      count: members.length,
+      members,
+    });
+  } catch (err) {
+    console.error("❌ Error fetching group members:", err);
+    return res.status(500).json({ error: "Failed to fetch group members" });
+  }
+};
+
+

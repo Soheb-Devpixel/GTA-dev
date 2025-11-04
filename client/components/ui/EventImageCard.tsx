@@ -7,7 +7,7 @@ import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metri
 const { width } = Dimensions.get("window");
 
 type EventType = {
-  id: number;
+  id: string;
   image: any;
   title: string;
   venue: string;
@@ -20,7 +20,7 @@ type EventType = {
 
 interface EventImageCardProps {
   event: EventType;
-  onBookmarkToggle?: (id: number) => void;
+  onBookmarkToggle?: (id: string) => void;
 }
 
 export default function EventImageCard({ event, onBookmarkToggle }: EventImageCardProps) {

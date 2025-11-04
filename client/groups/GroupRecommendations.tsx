@@ -44,12 +44,18 @@ export default function GroupRecommendations({
     const index = Math.round(offsetX / (width * 0.55));
     setCurrentIndex(index);
   };
+  const handleGroupPress = (groupId: string) => {
+    router.push({
+      pathname: "../group_screens/[group]",
+      params: { groupId },
+    });
+  };
 
   const renderColumn = ({ item }: { item: Group[] }) => (
     <View style={styles.column}>
     {item.map((group) => (
       <View key={group.groupId} style={styles.cardTouchable}>
-        <GroupCard key={group.groupId} group={group} />
+        <GroupCard key={group.groupId} group={group} onPress={() => handleGroupPress(group.groupId)} />
       </View>
     ))}
   </View>

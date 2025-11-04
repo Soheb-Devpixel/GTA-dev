@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Dimensions,
   TouchableOpacity,
+  Image,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import ScrollDots from "./ScrollDots";
@@ -16,20 +17,18 @@ import {
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
-import Headdings from "./headdings";
 
 const { width } = Dimensions.get("window");
 
 type EventType = {
-  id: number;
-  image: any;
-  title: string;
-  venue: string;
-  location: string;
-  date: string;
-  isRegistered: boolean;
-  isSaved: boolean;
-  attendees: number;
+  id: string;
+  eventName: string;
+  coverImageUrl?: string;
+  venue?: string;
+  location?: string;
+  startDate?: string;
+  attendeesCount?: number;
+  isSaved?: boolean;
 };
 
 type ScrollableEventsProps = {
@@ -37,7 +36,7 @@ type ScrollableEventsProps = {
   visible?: boolean;
   headerTitle?: string;
   headerSubtitle?: string;
-  hideFeature?: boolean; // 👈 added this prop
+  hideFeature?: boolean;
 };
 
 export default function ScrollableEvents({
@@ -45,11 +44,11 @@ export default function ScrollableEvents({
   visible = true,
   headerTitle = "Upcoming Events",
   headerSubtitle = "Check out the upcoming events",
-  hideFeature = false, // 👈 default off
+  hideFeature = false,
 }: ScrollableEventsProps) {
   const [currentDot, setCurrentDot] = useState(0);
-  const [eventData, setEventData] = useState(events);
-  const [showEvents, setShowEvents] = useState(true); // 👈 controls visibility toggle
+  const [eventData, setEventData] = useState<EventType[]>(events || []);
+  const [showEvents, setShowEvents] = useState(true);
   const router = useRouter();
 
   if (!visible || !eventData.length) return null;
@@ -60,7 +59,7 @@ export default function ScrollableEvents({
     setCurrentDot(pageIndex);
   };
 
-  const toggleBookmark = (id: number) => {
+  const toggleBookmark = (id: string) => {
     setEventData((prev) =>
       prev.map((event) =>
         event.id === id ? { ...event, isSaved: !event.isSaved } : event
@@ -68,26 +67,33 @@ export default function ScrollableEvents({
     );
   };
 
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
   return (
     <View>
-      {/* Header Row */}
+      {/* Header */}
       <View style={styles.headerRow}>
-        {/* Title + Subtitle */}
         <View>
           <Text style={styles.title}>{headerTitle}</Text>
           <Text style={styles.subtitle}>{headerSubtitle}</Text>
         </View>
 
-        {/* 👁 Optional Hide/Show button */}
+        {/* Toggle visibility (optional) */}
         {hideFeature && (
           <TouchableOpacity
             onPress={() => setShowEvents((prev) => !prev)}
             style={styles.eyeButton}
             activeOpacity={0.7}
           >
-            <Text style={styles.eyeLabel}>
-              {showEvents ? "Hide" : "Show"}
-            </Text>
+            <Text style={styles.eyeLabel}>{showEvents ? "Hide" : "Show"}</Text>
             <MaterialCommunityIcons
               name={showEvents ? "eye-off" : "eye"}
               size={moderateScale(20)}
@@ -104,7 +110,7 @@ export default function ScrollableEvents({
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
-            style={{ padding: 0, margin: 0, maxHeight: verticalScale(309) }}
+            style={{ maxHeight: verticalScale(310) }}
             onMomentumScrollEnd={handleScrollEnd}
           >
             {eventData.map((event) => (
@@ -128,16 +134,28 @@ export default function ScrollableEvents({
                     })
                   }
                 >
+                  {/* If you already have EventImageCard, pass props there */}
                   <EventImageCard
-                    event={event}
-                    onBookmarkToggle={toggleBookmark}
+                    event={{
+                      id: event.eventName,
+                      title: event.eventName,
+                      image: event.coverImageUrl,
+                      date: formatDate(event.startDate),
+                      location: event.location || "Location TBD",
+                      attendees: event.attendeesCount || 0,
+                      isSaved: event.isSaved || false,
+                      venue: event.venue || "Venue TBD",
+                      isRegistered: false,
+                    
+                    
+                    }}
+                    onBookmarkToggle={() => toggleBookmark(event.id)}
                   />
                 </TouchableOpacity>
               </View>
             ))}
           </ScrollView>
 
-          {/* Pagination dots */}
           <ScrollDots totalDots={eventData.length} currentDot={currentDot + 1} />
         </>
       )}

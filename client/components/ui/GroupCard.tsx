@@ -7,23 +7,23 @@ import {Group} from "../../services/groupServices"
 
 
 
-export default function GroupCard({ group }: { group: Group }) {
+export default function GroupCard({ group, onPress }: { group: Group,onPress:()=>void }) {
   const router = useRouter();
   
 
-  const handlePress = () => {
-    console.log("🫡 Navigating to group:", group.groupName);
-    router.push({
-      pathname: "../group_screens/[group]",
-      params: { group: JSON.stringify(group) },
-    });
-  };
+  // const handlePress = () => {
+  //   console.log("🫡 Navigating to group:", group.groupName);
+  //   router.push({
+  //     pathname: "../group_screens/[group]",
+  //     params: { group: JSON.stringify(group) },
+  //   });
+  // };
 
   return (
     <TouchableOpacity
       style={[styles.card, { backgroundColor:"#fff" }]}
       activeOpacity={0.85}
-      onPress={handlePress}
+      onPress={onPress}
     >
       {/* ── Upper media area ── */}
       <View style={styles.media}>
