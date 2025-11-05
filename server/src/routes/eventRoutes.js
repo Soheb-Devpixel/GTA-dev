@@ -13,6 +13,8 @@ import {
   searchEvents,
   loadEventsWithAttendees,
   loadUserEvents,
+  getProgramSchedule,
+  getDailySchedule
 } from "../controllers/eventController.js";
 
 const router = express.Router();
@@ -28,6 +30,7 @@ router.get("/search", searchEvents);
 // one
 router.get("/:eventId", getEventById);
 
+
 // create / update / delete
 router.post("/", createEvent);
 router.put("/:eventId", updateEvent);
@@ -38,4 +41,8 @@ router.get("/:eventId/attendees", getEventAttendees);
 router.post("/:eventId/attendees", addEventAttendee);
 router.delete("/:eventId/attendees/:userId", removeEventAttendee);
 
+// program schedule
+router.get("/:eventId/programschedule", getProgramSchedule);
+router.get("/:eventId/programschedule/:programId", getDailySchedule);
+router.get("/:eventId/programschedule/:programId/speakers", getDailySchedule);
 export default router;

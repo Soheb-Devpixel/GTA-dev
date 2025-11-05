@@ -2,55 +2,137 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View, Dimensions } from "react-native";
 import { Image } from "expo-image";
 import { MaterialIcons } from "@expo/vector-icons";
-import { horizontalScale, moderateScale, verticalScale } from "../../theme/Metrics";
+import {
+  horizontalScale,
+  moderateScale,
+  verticalScale,
+} from "../../theme/Metrics";
+import { Event } from "@services/eventServices";
 
 const { width } = Dimensions.get("window");
 
-type EventType = {
-  id: string;
-  image: any;
-  title: string;
-  venue: string;
-  location: string;
-  date: string;
-  isRegistered: boolean;
-  isSaved: boolean;
-  attendees: number;
-};
-
 interface EventImageCardProps {
-  event: EventType;
-  onBookmarkToggle?: (id: string) => void;
+  event: Event & {
+    isRegistered?: boolean;
+    isSaved?: boolean;
+  };
+  onBookmarkToggle?: (id?: string) => void;
 }
 
 export default function EventImageCard({ event, onBookmarkToggle }: EventImageCardProps) {
-  const { id, image, title, venue, location, date, isRegistered, isSaved, attendees } = event;
+  const {
+    id,
+    eventName,
+    coverImageUrl,
+    venue ,
+    startDate,
+    endDate,
+    attendeesCount = 0,
+    isRegistered = false,
+    isSaved = false,
+  } = event;
+
+  const safeId = id ?? eventName;
+// ✅ Convert Firestore Timestamp, Date, or String to Date object
+const toDate = (value?: any): Date | undefined => {
+  if (!value) return undefined;
+  if (value instanceof Date) return value;
+  if (typeof value?.toDate === "function") return value.toDate(); // Firestore Timestamp
+  if (typeof value === "string") return new Date(value);
+  if (typeof value === "object" && "_seconds" in value) {
+    return new Date(value._seconds * 1000 + (value._nanoseconds ?? 0) / 1_000_000);
+  }
+  return undefined;
+};
+
+// ✅ Format single date safely
+const formatDate = (date?: Date): string => {
+  if (!date || isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+// ✅ Smart range display ("Dec 27–28, 2025" or "Dec 30, 2025 – Jan 2, 2026")
+const getDisplayDate = (): string => {
+  const start = toDate(startDate);
+  const end = toDate(endDate);
+
+  if (!start && !end) return "";
+  if (!start) return formatDate(end);
+  if (!end) return formatDate(start);
+
+  // same day
+  if (
+    start.getFullYear() === end.getFullYear() &&
+    start.getMonth() === end.getMonth() &&
+    start.getDate() === end.getDate()
+  ) {
+    return formatDate(start);
+  }
+
+  // same month & year → "Dec 27–28, 2025"
+  if (
+    start.getMonth() === end.getMonth() &&
+    start.getFullYear() === end.getFullYear()
+  ) {
+    return `${start.toLocaleDateString("en-US", {
+      month: "short",
+    })} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
+  }
+
+  // different months or years → "Dec 30, 2025 – Jan 2, 2026"
+  return `${formatDate(start)} – ${formatDate(end)}`;
+};
+
 
   return (
     <View style={styles.card}>
       {/* IMAGE SECTION */}
       <View style={styles.imageWrapper}>
-        <Image source={image} style={styles.image} />
+        <Image
+          source={
+            typeof coverImageUrl === "string"
+              ? { uri: coverImageUrl }
+              : require("../../assets/images/crown.png") // ✅ fallback
+          }
+          style={styles.image}
+        />
 
         {/* Top badges */}
         <View style={styles.badgeContainer}>
           {/* Attendees */}
           <View style={styles.attendeeBadge}>
-            <MaterialIcons name="groups" size={moderateScale(24)} color="#000" />
-            <Text style={styles.attendeeText}>{attendees}</Text>
+            <MaterialIcons name="groups" size={moderateScale(22)} color="#000" />
+            <Text style={styles.attendeeText}>{attendeesCount}</Text>
           </View>
 
-          {/* Right badge */}
+          {/* Bookmark / Registered */}
           <TouchableOpacity
             onPress={() => onBookmarkToggle && onBookmarkToggle(id)}
             style={styles.iconBtn}
+            activeOpacity={0.7}
           >
             {isRegistered ? (
-              <MaterialIcons name="check-circle" size={moderateScale(24)} color="#EA2934" />
+              <MaterialIcons
+                name="check-circle"
+                size={moderateScale(24)}
+                color="#EA2934"
+              />
             ) : isSaved ? (
-              <MaterialIcons name="bookmark" size={moderateScale(24)} color="#EA2934" />
+              <MaterialIcons
+                name="bookmark"
+                size={moderateScale(24)}
+                color="#EA2934"
+              />
             ) : (
-              <MaterialIcons name="bookmark-border" size={moderateScale(24)} color="#000" />
+              <MaterialIcons
+                name="bookmark-border"
+                size={moderateScale(24)}
+                color="#000"
+              />
             )}
           </TouchableOpacity>
         </View>
@@ -58,20 +140,26 @@ export default function EventImageCard({ event, onBookmarkToggle }: EventImageCa
 
       {/* INFO SECTION */}
       <View style={styles.info}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title}>{eventName}</Text>
 
-        {/* Date */}
+        {/* ✅ Smart Date Display */}
         <View style={styles.row}>
-          <MaterialIcons name="calendar-today" size={moderateScale(16)} color="#000" />
-          <Text style={styles.date}>{date}</Text>
+          <MaterialIcons
+            name="calendar-today"
+            size={moderateScale(18)}
+            color="#000"
+          />
+          <Text style={styles.date}>{getDisplayDate()}</Text>
         </View>
 
-        {/* Venue */}
+        {/* Location */}
         <View style={styles.row}>
-          <MaterialIcons name="location-on" size={moderateScale(16)} color="#000" />
-          <Text style={styles.venue}>
-            {venue}, {location}
-          </Text>
+          <MaterialIcons
+            name="location-on"
+            size={moderateScale(18)}
+            color="#000"
+          />
+          <Text style={styles.location}>{venue}</Text>
         </View>
       </View>
     </View>
@@ -80,7 +168,7 @@ export default function EventImageCard({ event, onBookmarkToggle }: EventImageCa
 
 const styles = StyleSheet.create({
   card: {
-    width: width - horizontalScale(24), // responsive width
+    width: width - horizontalScale(24),
     backgroundColor: "#FFF",
     borderRadius: moderateScale(12),
     shadowColor: "#000",
@@ -139,7 +227,7 @@ const styles = StyleSheet.create({
     gap: verticalScale(6),
   },
   title: {
-    fontSize: moderateScale(20),
+    fontSize: moderateScale(18),
     fontWeight: "700",
     color: "#000",
   },
@@ -151,10 +239,12 @@ const styles = StyleSheet.create({
   date: {
     fontSize: moderateScale(14),
     color: "#000",
+    fontWeight: "500",
   },
-  venue: {
+  location: {
     fontSize: moderateScale(14),
     color: "#434343",
     fontWeight: "600",
+    marginRight: horizontalScale(16),
   },
 });

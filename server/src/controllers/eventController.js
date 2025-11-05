@@ -4,26 +4,25 @@ import { db, admin } from "../config/firebase.js";
 // collection name – match your Firestore
 const EVENTS_COLLECTION = "Events";
 
-// ✅ GET /api/events
 export const getAllEvents = async (req, res) => {
   try {
-    const snapshot = await db
-      .collection(EVENTS_COLLECTION)
-      .where("status", "==", "active")
-      .orderBy("startDate", "asc")
-      .get();
+    // Fetch all documents from the Events collection
+    const snapshot = await db.collection(EVENTS_COLLECTION).get();
 
+    // Map Firestore docs to plain objects
     const events = snapshot.docs.map((doc) => ({
       id: doc.id,
       ...doc.data(),
     }));
 
+    // Return all events
     return res.status(200).json(events);
   } catch (err) {
     console.error("getAllEvents error:", err);
     return res.status(500).json({ error: err.message });
   }
 };
+
 
 // ✅ GET /api/events/upcoming
 export const getUpcomingEvents = async (req, res) => {
@@ -177,6 +176,56 @@ export const deleteEvent = async (req, res) => {
     return res.status(500).json({ error: err.message });
   }
 };
+
+export const getDailySchedule = async (req, res) => {
+  try {
+    const { eventId, programId } = req.params;
+
+    if (!eventId || !programId) {
+      return res.status(400).json({ error: "Missing eventId or programId in request parameters" });
+    }
+
+    // ✅ Access the nested document under "Program Schedule"
+    const docRef = db
+      .collection("Events") // or use your constant EVENTS_COLLECTION
+      .doc(eventId)
+      .collection("Program Schedule") // exact subcollection name
+      .doc(programId);
+
+    const docSnap = await docRef.get();
+
+    if (!docSnap.exists) {
+      return res.status(404).json({ error: "Program schedule not found for this event" });
+    }
+
+    // ✅ Return the document with its ID and data
+    return res.status(200).json({
+      id: docSnap.id,
+      ...docSnap.data(),
+    });
+  } catch (err) {
+    console.error("🔥 getDailySchedule error:", err);
+    return res.status(500).json({ error: "Internal server error", details: err.message });
+  }
+};
+
+
+export const getProgramSchedule = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const docRef = db.collection(EVENTS_COLLECTION).doc(eventId).collection("Program Schedule").get();
+    const doc = await docRef.get();
+
+    if (!doc.exists) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    return res.status(200).json({ id: doc.id, ...doc.data() });
+  } catch (err) {
+    console.error("getProgramSchedule error:", err);
+    return res.status(500).json({ error: err.message });
+  }
+}
 
 // ✅ GET /api/events/:eventId/attendees
 export const getEventAttendees = async (req, res) => {

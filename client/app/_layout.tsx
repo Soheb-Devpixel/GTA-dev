@@ -2,11 +2,26 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "../contexts/AuthContext";
-
+import { useEffect } from "react";
+import * as SplashScreen from "expo-splash-screen";
+SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
-  
-
-  // ✅ Once data is ready, load app stack
+   useEffect(() => {
+    const prepare = async () => {
+      try {
+        // simulate any async tasks like font loading
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        // :white_tick: hide splash when ready
+        await SplashScreen.hideAsync();
+        console.log(":white_tick: Splash screen hidden");
+      }
+    };
+    prepare();
+  }, []);
+  // :white_tick: Once data is ready, load app stack
   return (
     <AuthProvider>
     <SafeAreaProvider>

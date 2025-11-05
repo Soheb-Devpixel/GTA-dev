@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Dimensions,
   TouchableOpacity,
-  Image,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import ScrollDots from "./ScrollDots";
@@ -17,22 +16,14 @@ import {
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
+import { Event } from "@services/eventServices";
 
 const { width } = Dimensions.get("window");
 
-type EventType = {
-  id: string;
-  eventName: string;
-  coverImageUrl?: string;
-  venue?: string;
-  location?: string;
-  startDate?: string;
-  attendeesCount?: number;
-  isSaved?: boolean;
-};
+type LocalEvent = Event & { isSaved?: boolean };
 
 type ScrollableEventsProps = {
-  events: EventType[];
+  events: Event[];
   visible?: boolean;
   headerTitle?: string;
   headerSubtitle?: string;
@@ -46,8 +37,11 @@ export default function ScrollableEvents({
   headerSubtitle = "Check out the upcoming events",
   hideFeature = false,
 }: ScrollableEventsProps) {
+  const [eventData, setEventData] = useState<LocalEvent[]>(
+    (events || []).map((e) => ({ ...e, isSaved: false }))
+  );
+
   const [currentDot, setCurrentDot] = useState(0);
-  const [eventData, setEventData] = useState<EventType[]>(events || []);
   const [showEvents, setShowEvents] = useState(true);
   const router = useRouter();
 
@@ -59,7 +53,8 @@ export default function ScrollableEvents({
     setCurrentDot(pageIndex);
   };
 
-  const toggleBookmark = (id: string) => {
+  const toggleBookmark = (id?: string) => {
+    if (!id) return;
     setEventData((prev) =>
       prev.map((event) =>
         event.id === id ? { ...event, isSaved: !event.isSaved } : event
@@ -86,7 +81,6 @@ export default function ScrollableEvents({
           <Text style={styles.subtitle}>{headerSubtitle}</Text>
         </View>
 
-        {/* Toggle visibility (optional) */}
         {hideFeature && (
           <TouchableOpacity
             onPress={() => setShowEvents((prev) => !prev)}
@@ -115,7 +109,7 @@ export default function ScrollableEvents({
           >
             {eventData.map((event) => (
               <View
-                key={event.id}
+                key={event.id || event.eventName}
                 style={{
                   width,
                   paddingHorizontal: horizontalScale(12),
@@ -127,27 +121,22 @@ export default function ScrollableEvents({
                   onPress={() =>
                     router.push({
                       pathname: "/event-details/[id]",
-                      params: {
-                        id: event.id,
-                        event: JSON.stringify(event),
-                      },
+                      params: { id: event.id ?? "" },
                     })
                   }
                 >
-                  {/* If you already have EventImageCard, pass props there */}
+                  {/* ✅ Fixed: Now passing fields compatible with new EventImageCard */}
                   <EventImageCard
                     event={{
-                      id: event.eventName,
-                      title: event.eventName,
-                      image: event.coverImageUrl,
-                      date: formatDate(event.startDate),
-                      location: event.location || "Location TBD",
-                      attendees: event.attendeesCount || 0,
+                      id: event.id ?? event.eventName,
+                      eventName: event.eventName,
+                      coverImageUrl: event.coverImageUrl,
+                      startDate: event.startDate,
+                      endDate: event.endDate,
+                      venue: event.venue || "Location TBD",
+                      attendeesCount: event.attendeesCount || 0,
                       isSaved: event.isSaved || false,
-                      venue: event.venue || "Venue TBD",
                       isRegistered: false,
-                    
-                    
                     }}
                     onBookmarkToggle={() => toggleBookmark(event.id)}
                   />

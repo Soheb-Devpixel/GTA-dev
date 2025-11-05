@@ -13,63 +13,82 @@ import {
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
+import { Event } from "@services/eventServices"; // ✅ import backend type
 
-interface EventListItemProps {
-  image?: any;
-  title: string;
-  date: string;
-  time: string;
-  venue: string;
-  location: string;
-  attendees: number;
+// Extend Event for optional UI-only flag
+interface EventListItemProps extends Event {
   isSaved?: boolean;
-  id: number; // 👈 added for navigation
 }
 
 export default function EventListItem({
-  image,
-  title,
-  date,
-  time,
-  venue,
-  location,
-  attendees,
-  isSaved = false,
   id,
+  eventName,
+  coverImageUrl,
+  venue = "Location TBD",
+  startDate,
+  attendeesCount = 0,
+  isSaved = false,
 }: EventListItemProps) {
   const router = useRouter();
 
-const handlePress = () => {
-  router.push({
-    pathname: "../event-details/[id]",  // ✅ correct
-    params: {
-      id,
-      event: JSON.stringify({
-        id,
-        title,
-        date,
-        time,
-        venue,
-        location,
-        attendees,
-        isSaved,
-      }),
-    },
-  });
-};
+  // ✅ fallback ID ensures navigation always has a valid param
+  const safeId = id ?? eventName;
 
+  // ✅ Convert Firestore Timestamp, Date, or String → JS Date
+  const toDate = (value?: any): Date | null => {
+    if (!value) return null;
+    if (value instanceof Date) return value;
+    if (typeof value?.toDate === "function") return value.toDate(); // Firestore Timestamp
+    if (typeof value === "string") return new Date(value);
+    if (typeof value === "object" && "_seconds" in value)
+      return new Date(value._seconds * 1000);
+    return null;
+  };
+
+  // ✅ Format readable date
+  const formatDate = (value?: any): string => {
+    const date = toDate(value);
+    if (!date || isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
+  const handlePress = () => {
+    router.push({
+      pathname: "../event-details/[id]",
+      params: {
+        id: safeId,
+        event: JSON.stringify({
+          id: safeId,
+          eventName,
+          coverImageUrl,
+          venue,
+          startDate,
+          attendeesCount,
+          isSaved,
+        }),
+      },
+    });
+  };
 
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
       <View style={styles.wrapper}>
         <View style={styles.container}>
-          {/* Left Thumbnail / Icon */}
-          {image ? (
-            <Image source={image} style={styles.thumbnail} />
+          {/* Left Image */}
+          {coverImageUrl ? (
+            typeof coverImageUrl === "string" ? (
+              <Image source={{ uri: coverImageUrl }} style={styles.thumbnail} />
+            ) : (
+              <Image source={coverImageUrl} style={styles.thumbnail} />
+            )
           ) : (
             <View style={styles.iconWrapper}>
               <MaterialIcons
-                name="handshake"
+                name="event"
                 size={moderateScale(28)}
                 color="#EA2934"
               />
@@ -78,13 +97,9 @@ const handlePress = () => {
 
           {/* Middle Details */}
           <View style={styles.details}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.datetime}>
-              {date} | {time}
-            </Text>
-            <Text style={styles.venue}>
-              {venue}, {location}
-            </Text>
+            <Text style={styles.title}>{eventName}</Text>
+            <Text style={styles.datetime}>{formatDate(startDate)}</Text>
+            <Text style={styles.venue}>{venue}</Text>
           </View>
 
           {/* Right Side */}
@@ -95,7 +110,7 @@ const handlePress = () => {
                 size={moderateScale(16)}
                 color="#757575"
               />
-              <Text style={styles.attendeeText}>{attendees}</Text>
+              <Text style={styles.attendeeText}>{attendeesCount}</Text>
             </View>
             {isSaved && (
               <MaterialIcons
@@ -124,8 +139,8 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(10),
   },
   thumbnail: {
-    width: horizontalScale(50),
-    height: verticalScale(50),
+    width: horizontalScale(72),
+    height: verticalScale(72),
     borderRadius: moderateScale(10),
     resizeMode: "cover",
     marginRight: horizontalScale(12),

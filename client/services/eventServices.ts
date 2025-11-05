@@ -1,3 +1,4 @@
+import { Timestamp } from "firebase/firestore";
 import apiClient from "./apiClient";
 
 // ====== Interfaces ======
@@ -5,9 +6,9 @@ export interface Event {
   id?: string;
   eventName: string;
   description?: string;
-  startDate: string;
-  endDate: string;
-  location?: string;
+  startDate: Timestamp;
+  endDate?: Timestamp;
+  venue?: string;
   capacity?: number;
   registrationFee?: number;
   attendeesCount?: number;
@@ -19,6 +20,7 @@ export interface Event {
   groupId?: string;
   status?: string;
   visibility?: string;
+  rules?: string;
 }
 
 export interface Attendee {
@@ -41,6 +43,7 @@ export const fetchEvents = async (): Promise<Event[]> => {
 // ✅ Get event by ID
 export const fetchEventById = async (eventId: string): Promise<Event> => {
   const response = await apiClient.get(`/events/${eventId}`);
+  console.log("Fetched event data:", response.data);
   return response.data;
 };
 
