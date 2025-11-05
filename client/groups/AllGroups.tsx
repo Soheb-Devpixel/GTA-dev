@@ -1,88 +1,52 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
 import GroupListItem from "@/components/ui/GroupItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
-import { Group } from "@/services/groupServices";
 
-// const dummyGroups = [
-//   {
-//     name: "GTA Global",
-//     members: 148,
-//     events: 2,
-//     type: "public",
-//   },
-//   {
-//     name: "GTA CityName",
-//     members: 148,
-//     events: 2,
-//     type: "public",
-//     notificationCount: 55,
-//     isFavorite: true,
-//   },
-//   {
-//     name: "GTA Global",
-//     members: 148,
-//     events: 2,
-//     type: "private",
-//   },
-//   {
-//     name: "GTA CityName",
-//     members: 148,
-//     events: 2,
-//     type: "public",
-//   },
-//   {
-//     name: "GTA Global",
-//     members: 148,
-//     events: 2,
-//     type: "private",
-//   },
-//   {
-//     name: "GTA CityName",
-//     members: 148,
-//     events: 2,
-//     type: "public",
-//   },
-//   {
-//     name: "GTA Global",
-//     members: 148,
-//     events: 2,
-//     type: "private",
-//   },
-//   {
-//     name: "GTA CityName",
-//     members: 148,
-//     events: 2,
-//     type: "public",
-//     notificationCount: 112,
-//   },
-// ];
-interface AllGroupsProps{
-  groups:Group[]
+interface Group {
+  id: string;
+  groupName: string;
+  membersCount: number;
+  eventsCount: number;
+  visibility: "public" | "private";
+  notifications?: number;
 }
 
-export default function AllGroups({groups}:AllGroupsProps) {
+interface AllGroupsProps {
+  groups: Group[];
+}
+
+export default function AllGroups({ groups }: AllGroupsProps) {
+  const router = useRouter();
+
+  // ✅ handlePress in parent
+  const handlePress = (groupId: string) => {
+    router.push({
+      pathname: "/group_screens/[group]",
+      params: { group: groupId },
+    });
+  };
+
   return (
     <View style={styles.container}>
-      {/* Header */}
       <Text style={styles.headerText}>All Groups ({groups.length})</Text>
 
-      {/* Scrollable List */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContainer}
       >
         {groups.map((group, index) => (
-          <View key={index}>
+          <View key={group.id || index}>
             <GroupListItem
+              id={group.id}
               name={group.groupName}
               members={group.membersCount}
               events={group.eventsCount}
-              type={group.visibility as "public" | "private"}
+              type={group.visibility}
               notificationCount={group.notifications}
-              onPress={() => console.log("Tapped:", group.groupName)}
+              onPress={() => handlePress(group.id)} // 👈 handled here
             />
-            {/* thin divider between items */}
             {index !== groups.length - 1 && <View style={styles.divider} />}
           </View>
         ))}
@@ -94,7 +58,7 @@ export default function AllGroups({groups}:AllGroupsProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF", // White background to match screenshot
+    backgroundColor: "#FFFFFF",
     paddingTop: verticalScale(12),
   },
   headerText: {
@@ -110,7 +74,7 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: "#E5E5E5",
-    marginLeft: horizontalScale(72), // aligns with group icon start
+    marginLeft: horizontalScale(72),
     marginRight: horizontalScale(16),
   },
 });

@@ -9,27 +9,38 @@ import {
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import ScrollDots from "./ScrollDots";
-import EventImageCard from "./EventImageCard";
+import EventImageCard, { Event as BaseEvent } from "./EventImageCard"; // ✅ import Event type from same folder
 import {
   horizontalScale,
   moderateScale,
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
-import { Event } from "@services/eventServices";
 
 const { width } = Dimensions.get("window");
 
-type LocalEvent = Event & { isSaved?: boolean };
+//
+// 🧩 Local Event Interface (matches backend + UI flags)
+//
+export interface Event extends BaseEvent {
+  isSaved?: boolean;
+  isRegistered?: boolean;
+}
 
-type ScrollableEventsProps = {
+//
+// 🧩 Props
+//
+interface ScrollableEventsProps {
   events: Event[];
   visible?: boolean;
   headerTitle?: string;
   headerSubtitle?: string;
   hideFeature?: boolean;
-};
+}
 
+//
+// 🧩 Component
+//
 export default function ScrollableEvents({
   events,
   visible = true,
@@ -37,8 +48,8 @@ export default function ScrollableEvents({
   headerSubtitle = "Check out the upcoming events",
   hideFeature = false,
 }: ScrollableEventsProps) {
-  const [eventData, setEventData] = useState<LocalEvent[]>(
-    (events || []).map((e) => ({ ...e, isSaved: false }))
+  const [eventData, setEventData] = useState<Event[]>(
+    (events || []).map((e) => ({ ...e, isSaved: e.isSaved ?? false }))
   );
 
   const [currentDot, setCurrentDot] = useState(0);
@@ -47,6 +58,9 @@ export default function ScrollableEvents({
 
   if (!visible || !eventData.length) return null;
 
+  //
+  // 🔁 Handlers
+  //
   const handleScrollEnd = (e: any) => {
     const offsetX = e.nativeEvent.contentOffset.x;
     const pageIndex = Math.round(offsetX / width);
@@ -62,16 +76,9 @@ export default function ScrollableEvents({
     );
   };
 
-  const formatDate = (dateString?: string) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
+  //
+  // 🧩 Render
+  //
   return (
     <View>
       {/* Header */}
@@ -125,18 +132,17 @@ export default function ScrollableEvents({
                     })
                   }
                 >
-                  {/* ✅ Fixed: Now passing fields compatible with new EventImageCard */}
+                  {/* ✅ Pass simplified props to EventImageCard */}
                   <EventImageCard
                     event={{
-                      id: event.id ?? event.eventName,
+                      id: event.id,
                       eventName: event.eventName,
                       coverImageUrl: event.coverImageUrl,
-                      startDate: event.startDate,
-                      endDate: event.endDate,
                       venue: event.venue || "Location TBD",
                       attendeesCount: event.attendeesCount || 0,
-                      isSaved: event.isSaved || false,
-                      isRegistered: false,
+                      dateRangeLabel: event.dateRangeLabel || "",
+                      isSaved: event.isSaved,
+                      isRegistered: event.isRegistered,
                     }}
                     onBookmarkToggle={() => toggleBookmark(event.id)}
                   />
@@ -152,6 +158,9 @@ export default function ScrollableEvents({
   );
 }
 
+//
+// 🎨 Styles
+//
 const styles = StyleSheet.create({
   headerRow: {
     flexDirection: "row",

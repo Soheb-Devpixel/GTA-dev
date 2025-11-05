@@ -3,17 +3,17 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 import { Colors } from "@/theme/color";
-import { router, useRouter } from "expo-router";
 
 interface GroupListItemProps {
+  id: string;
   name: string;
   members?: number;
   events?: number;
-  type?: "public" | "private";       // Optional tag
-  notificationCount?: number;        // Optional red badge
-  isFavorite?: boolean;              // Optional favorite heart
-  image?: any;                       // Optional image
-  onPress?: () => void;
+  type?: "public" | "private";
+  notificationCount?: number;
+  isFavorite?: boolean;
+  image?: any;
+  onPress?: () => void; // ✅ parent handles navigation
 }
 
 export default function GroupListItem({
@@ -26,27 +26,8 @@ export default function GroupListItem({
   image,
   onPress,
 }: GroupListItemProps) {
-    const router = useRouter();
-
-  // 👇 Create a full group object to pass as param
-  const handlePress = () => {
-    const groupData = {
-      name,
-      members,
-      events,
-      type,
-      image,
-    };
-
-    router.push({
-      pathname: "/group_screens/[group]",
-      params: {
-        group: JSON.stringify(groupData), // 🧠 Pass full group object
-      },
-    });
-  };
   return (
-    <TouchableOpacity style={styles.container} onPress={handlePress} activeOpacity={0.85}>
+    <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.85}>
       {/* Left: Image or Icon */}
       <View style={styles.iconWrapper}>
         {image ? (
@@ -62,21 +43,19 @@ export default function GroupListItem({
           {name}
         </Text>
         <Text style={styles.subText}>
-          {members} Members · {events} Events
+          {members ?? 0} Members · {events ?? 0} Events
         </Text>
       </View>
 
-      {/* Right: Optional Indicators */}
+      {/* Right: Indicators */}
       <View style={styles.rightSection}>
-        {/* Notification badge */}
         {notificationCount ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{notificationCount}</Text>
           </View>
         ) : null}
 
-        {/* Type (Public/Private) */}
-        {type ? (
+        {type && (
           <View
             style={[
               styles.typeTag,
@@ -92,17 +71,16 @@ export default function GroupListItem({
               {type.charAt(0).toUpperCase() + type.slice(1)}
             </Text>
           </View>
-        ) : null}
+        )}
 
-        {/* Favorite icon */}
-        {isFavorite ? (
+        {isFavorite && (
           <MaterialIcons
             name="favorite"
             size={moderateScale(20)}
             color={Colors.red500 || "#EA2934"}
             style={{ marginLeft: horizontalScale(8) }}
           />
-        ) : null}
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -113,14 +91,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    // borderRadius: moderateScale(12),
     paddingVertical: verticalScale(10),
     paddingHorizontal: horizontalScale(12),
-    // marginBottom: verticalScale(8),
-    // // shadowColor: "#000",
-    // shadowOpacity: 0.05,
-    // shadowRadius: moderateScale(3),
-    // shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
   iconWrapper: {
@@ -145,10 +117,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontWeight: "700",
     color: "#1A1A1A",
-  },
-   typeText: {
-    fontSize: moderateScale(12),
-    fontWeight: "600",
   },
   subText: {
     fontSize: moderateScale(13),
@@ -184,14 +152,14 @@ const styles = StyleSheet.create({
   privateTag: {
     borderColor: "#FF9800",
   },
-  publicText: {
-    color: "#00954F",
+  typeText: {
     fontSize: moderateScale(12),
     fontWeight: "600",
   },
+  publicText: {
+    color: "#00954F",
+  },
   privateText: {
     color: "#FF9800",
-    fontSize: moderateScale(12),
-    fontWeight: "600",
   },
 });

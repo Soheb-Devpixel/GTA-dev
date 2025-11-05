@@ -20,7 +20,7 @@ export default function EventsScreen({ groupId }: { groupId: string }) {
         const all = await fetchGroupEvents(groupId);
 
         setFeaturedEvents(upcoming || []);
-        console.log("upcomming    .",upcoming)
+        // console.log("upcomming    .",upcoming)
         setAllEvents(all || []);
       } catch (e) {
         console.log("❌ Error fetching events:", e);

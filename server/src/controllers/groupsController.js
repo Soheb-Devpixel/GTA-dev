@@ -318,4 +318,115 @@ export const getGroupMembersByGroupId = async (req, res) => {
   }
 };
 
+export const fetchGroupPosts = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+
+    const groupPostsSnap = await db
+      .collection("Groups")
+      .doc(groupId)
+      .collection("Posts")
+      .get();
+
+    if (groupPostsSnap.empty) {
+      return res.json({ success: true, totalCount: 0, posts: [] });
+    }
+
+    const postIds = groupPostsSnap.docs.map((doc) => doc.id);
+
+    // 🔹 Helper: Convert Firestore timestamp to "time ago"
+    const getTimeAgo = (postedDate) => {
+      if (!postedDate) return "";
+
+      let dateObj;
+      try {
+        if (postedDate._seconds) {
+          dateObj = new Date(postedDate._seconds * 1000);
+        } else if (postedDate.seconds) {
+          dateObj = new Date(postedDate.seconds * 1000);
+        } else {
+          dateObj = new Date(postedDate);
+        }
+
+        if (isNaN(dateObj.getTime())) return "";
+
+        const now = new Date();
+        const diffMs = now.getTime() - dateObj.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+        if (diffDays < 1) return "Today";
+        if (diffDays === 1) return "1 day ago";
+        if (diffDays < 30) return `${diffDays} days ago`;
+
+        const diffMonths = Math.floor(diffDays / 30);
+        if (diffMonths === 1) return "1 month ago";
+        if (diffMonths < 12) return `${diffMonths} months ago`;
+
+        const diffYears = Math.floor(diffMonths / 12);
+        return diffYears === 1 ? "1 year ago" : `${diffYears} years ago`;
+      } catch {
+        return "";
+      }
+    };
+
+    // 🔹 Fetch post details with computed timeAgo
+    const postPromises = postIds.map(async (pid) => {
+      const postDoc = await db.collection("Posts").doc(pid).get();
+      if (!postDoc.exists) return null;
+      const d = postDoc.data();
+
+      return {
+        postId: postDoc.id,
+        title: d.title || "",
+        description: d.description || "",
+        likes: d.likes ?? 0,
+        comments: d.comments ?? 0,
+        photos: d.photos || [],
+        postedBy: d.postedBy || "Unknown",
+        postedGroup: d.postedGroup || "",
+        timeAgo: getTimeAgo(d.postedDate), // ✅ Directly add formatted timeAgo
+      };
+    });
+
+    const posts = (await Promise.all(postPromises)).filter(Boolean);
+
+    res.json({
+      success: true,
+      totalCount: posts.length,
+      posts,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching group posts:", error);
+    res.status(500).json({ error: "Failed to fetch group posts" });
+  }
+};
+
+
+// ✅ Fetch single post by ID
+export const fetchPostById= async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const postDoc = await db.collection("Posts").doc(postId).get();
+    if (!postDoc.exists) return res.status(404).json({ error: "Post not found" });
+
+    const d = postDoc.data();
+    res.json({
+      postId: postDoc.id,
+      description: d.description || "",
+      likes: d.likes ?? 0,
+      comments: d.comments ?? 0,
+      photos: d.photos || [],
+      postedBy: d.postedBy || "",
+      postedGroup: d.postedGroup || "",
+      postedDate: d.postedDate
+        ? new Date(d.postedDate._seconds * 1000).toLocaleString("en-IN")
+        : "",
+    });
+  } catch (error) {
+    console.error("Error fetching post details:", error);
+    res.status(500).json({ error: "Failed to fetch post" });
+  }
+};
+
+
 

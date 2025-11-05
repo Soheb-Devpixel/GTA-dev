@@ -1,47 +1,53 @@
-import Explore from "./Explore";
 import { useState, useEffect } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Explore from "./Explore";
 import MyGroups from "./MyGroups";
-import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
-import { fetchGroups } from "@/services/groupServices";
-import EmptyState from "@components/ui/EmtyState";
-// import Button from "@components/ui/Button"
 import RequestsScreen from "./RequestScreen";
 import Tabs from "@components/ui/Tabs";
 import Header from "@components/ui/Header";
-import Spinner from "@components/ui/spinner";
-import SectionSeparator from "@components/ui/SectionSeparator";
+import { verticalScale, horizontalScale, moderateScale } from "../theme/Metrics";
+import { useAuth } from "../contexts/AuthContext";
+
 export default function Groups() {
   const [selectedTab, setSelectedTab] = useState(0);
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
+  const { user, loading: authLoading } = useAuth();
 
-  // 🔹 Tabs data in one place
+  useEffect(() => {
+    if (!authLoading) {
+      console.log("🔥 Firebase Auth user details:", user);
+      if (user) {
+        console.log("UID:", user.uid);
+        console.log("Phone:", user.phoneNumber);
+        console.log("Email:", user.email);
+        console.log("Display Name:", user.displayName);
+      } else {
+        console.log("No user is currently logged in.");
+      }
+    }
+  }, [authLoading, user]);
+
+  // 🔹 Tabs data
   const tabs = [
     { id: 0, label: "Explore" },
     { id: 1, label: "My Groups" },
     { id: 2, label: "Requests" },
   ];
-  const onTabChange = (index) =>{
-    setSelectedTab(index)
-  }
 
-   
+  
+  const onTabChange = (index) => {
+    setSelectedTab(index);
+  };
 
   return (
     <View style={styles.container}>
       <Header />
-      {/* Tabs */}
-      <Tabs tabs={tabs} onTabChange={onTabChange} defaultIndex={selectedTab}/>
-      
+      <Tabs tabs={tabs} onTabChange={onTabChange} defaultIndex={selectedTab} />
 
-      {/* Search bar */}
-      
-
-      {/* Content */}
-      <View style={{ flex: 1}}>
+      <View style={{ flex: 1 }}>
         {selectedTab === 0 && <Explore />}
         {selectedTab === 1 && <MyGroups />}
-        {selectedTab === 2 && <RequestsScreen/> }
+        {selectedTab === 2 && <RequestsScreen />}
       </View>
     </View>
   );
@@ -72,7 +78,7 @@ const styles = StyleSheet.create({
   },
   activeTab: {
     borderBottomWidth: 3,
-    borderBottomColor: "#EA2934", // red underline
+    borderBottomColor: "#EA2934",
   },
   activeTabText: {
     color: "#EA2934",

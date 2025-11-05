@@ -7,86 +7,66 @@ import {
   moderateScale,
   verticalScale,
 } from "../../theme/Metrics";
-import { Event } from "@services/eventServices";
 
 const { width } = Dimensions.get("window");
 
+//
+// 🧩 Event Interface (matches backend API)
+//
+export interface Event {
+  id?: string;
+  eventName: string;
+  description?: string;
+
+  // ✅ New fields returned from backend
+  startAtISO?: string | null;
+  endAtISO?: string | null;
+  dateRangeLabel?: string;
+
+  venue?: string;
+  capacity?: number;
+  registrationFee?: number;
+  attendeesCount?: number;
+  interestedCount?: number;
+  coverImageUrl?: string;
+  createdBy?: string;
+  createdDate?: string;
+  updatedDate?: string;
+  groupId?: string;
+  status?: string;
+  visibility?: string;
+  rules?: string;
+}
+
+//
+// 🧩 UI Props
+//
+interface EventWithUIFlags extends Event {
+  isRegistered?: boolean;
+  isSaved?: boolean;
+}
+
 interface EventImageCardProps {
-  event: Event & {
-    isRegistered?: boolean;
-    isSaved?: boolean;
-  };
+  event: EventWithUIFlags;
   onBookmarkToggle?: (id?: string) => void;
 }
 
+//
+// 🖼️ Component
+//
 export default function EventImageCard({ event, onBookmarkToggle }: EventImageCardProps) {
   const {
     id,
     eventName,
     coverImageUrl,
-    venue ,
-    startDate,
-    endDate,
+    venue,
     attendeesCount = 0,
     isRegistered = false,
     isSaved = false,
+    dateRangeLabel = "", // e.g. "Dec 27–28, 2025"
   } = event;
 
   const safeId = id ?? eventName;
-// ✅ Convert Firestore Timestamp, Date, or String to Date object
-const toDate = (value?: any): Date | undefined => {
-  if (!value) return undefined;
-  if (value instanceof Date) return value;
-  if (typeof value?.toDate === "function") return value.toDate(); // Firestore Timestamp
-  if (typeof value === "string") return new Date(value);
-  if (typeof value === "object" && "_seconds" in value) {
-    return new Date(value._seconds * 1000 + (value._nanoseconds ?? 0) / 1_000_000);
-  }
-  return undefined;
-};
-
-// ✅ Format single date safely
-const formatDate = (date?: Date): string => {
-  if (!date || isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
-
-// ✅ Smart range display ("Dec 27–28, 2025" or "Dec 30, 2025 – Jan 2, 2026")
-const getDisplayDate = (): string => {
-  const start = toDate(startDate);
-  const end = toDate(endDate);
-
-  if (!start && !end) return "";
-  if (!start) return formatDate(end);
-  if (!end) return formatDate(start);
-
-  // same day
-  if (
-    start.getFullYear() === end.getFullYear() &&
-    start.getMonth() === end.getMonth() &&
-    start.getDate() === end.getDate()
-  ) {
-    return formatDate(start);
-  }
-
-  // same month & year → "Dec 27–28, 2025"
-  if (
-    start.getMonth() === end.getMonth() &&
-    start.getFullYear() === end.getFullYear()
-  ) {
-    return `${start.toLocaleDateString("en-US", {
-      month: "short",
-    })} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
-  }
-
-  // different months or years → "Dec 30, 2025 – Jan 2, 2026"
-  return `${formatDate(start)} – ${formatDate(end)}`;
-};
-
 
   return (
     <View style={styles.card}>
@@ -94,9 +74,9 @@ const getDisplayDate = (): string => {
       <View style={styles.imageWrapper}>
         <Image
           source={
-            typeof coverImageUrl === "string"
+            typeof coverImageUrl === "string" && coverImageUrl.length > 0
               ? { uri: coverImageUrl }
-              : require("../../assets/images/crown.png") // ✅ fallback
+              : require("../../assets/images/crown.png") // ✅ fallback image
           }
           style={styles.image}
         />
@@ -105,34 +85,22 @@ const getDisplayDate = (): string => {
         <View style={styles.badgeContainer}>
           {/* Attendees */}
           <View style={styles.attendeeBadge}>
-            <MaterialIcons name="groups" size={moderateScale(22)} color="#000" />
+            <MaterialIcons name="groups" size={moderateScale(22)} />
             <Text style={styles.attendeeText}>{attendeesCount}</Text>
           </View>
 
           {/* Bookmark / Registered */}
           <TouchableOpacity
-            onPress={() => onBookmarkToggle && onBookmarkToggle(id)}
+            onPress={() => onBookmarkToggle && onBookmarkToggle(safeId)}
             style={styles.iconBtn}
             activeOpacity={0.7}
           >
             {isRegistered ? (
-              <MaterialIcons
-                name="check-circle"
-                size={moderateScale(24)}
-                color="#EA2934"
-              />
+              <MaterialIcons name="check-circle" size={moderateScale(24)} color="#EA2934" />
             ) : isSaved ? (
-              <MaterialIcons
-                name="bookmark"
-                size={moderateScale(24)}
-                color="#EA2934"
-              />
+              <MaterialIcons name="bookmark" size={moderateScale(24)} color="#EA2934" />
             ) : (
-              <MaterialIcons
-                name="bookmark-border"
-                size={moderateScale(24)}
-                color="#000"
-              />
+              <MaterialIcons name="bookmark-border" size={moderateScale(24)} />
             )}
           </TouchableOpacity>
         </View>
@@ -140,32 +108,37 @@ const getDisplayDate = (): string => {
 
       {/* INFO SECTION */}
       <View style={styles.info}>
-        <Text style={styles.title}>{eventName}</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {eventName}
+        </Text>
 
-        {/* ✅ Smart Date Display */}
-        <View style={styles.row}>
-          <MaterialIcons
-            name="calendar-today"
-            size={moderateScale(18)}
-            color="#000"
-          />
-          <Text style={styles.date}>{getDisplayDate()}</Text>
-        </View>
+        {/* Date (already formatted by backend) */}
+        {!!dateRangeLabel && (
+          <View style={styles.row}>
+            <MaterialIcons name="calendar-today" size={moderateScale(18)} />
+            <Text style={styles.date} numberOfLines={1}>
+              {dateRangeLabel}
+            </Text>
+          </View>
+        )}
 
         {/* Location */}
-        <View style={styles.row}>
-          <MaterialIcons
-            name="location-on"
-            size={moderateScale(18)}
-            color="#000"
-          />
-          <Text style={styles.location}>{venue}</Text>
-        </View>
+        {!!venue && (
+          <View style={styles.row}>
+            <MaterialIcons name="location-on" size={moderateScale(18)} />
+            <Text style={styles.location} numberOfLines={1}>
+              {venue}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
+//
+// 🎨 Styles
+//
 const styles = StyleSheet.create({
   card: {
     width: width - horizontalScale(24),
@@ -178,9 +151,7 @@ const styles = StyleSheet.create({
     elevation: 4,
     overflow: "hidden",
   },
-  imageWrapper: {
-    position: "relative",
-  },
+  imageWrapper: { position: "relative" },
   image: {
     width: "100%",
     height: verticalScale(160),
@@ -208,7 +179,6 @@ const styles = StyleSheet.create({
   },
   attendeeText: {
     fontSize: moderateScale(14),
-    color: "#000",
     fontWeight: "600",
     marginLeft: horizontalScale(4),
   },
@@ -229,7 +199,6 @@ const styles = StyleSheet.create({
   title: {
     fontSize: moderateScale(18),
     fontWeight: "700",
-    color: "#000",
   },
   row: {
     flexDirection: "row",
@@ -238,7 +207,6 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: moderateScale(14),
-    color: "#000",
     fontWeight: "500",
   },
   location: {

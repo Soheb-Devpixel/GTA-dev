@@ -11,7 +11,9 @@ import {
   deleteGroupMember,
   loadGroupsWithMembers,
   getGroupById,
-  getGroupMembersByGroupId
+  getGroupMembersByGroupId,
+  fetchGroupPosts,
+  fetchPostById,
 } from "../controllers/groupsController.js";
 
 const router = express.Router();
@@ -27,6 +29,11 @@ router.get("/", getAllGroups);
 router.post("/:groupId", createGroup);
 router.put("/:groupId", updateGroup);
 router.delete("/:groupId", deleteGroup);
+
+
+router.get("/:groupId/posts", fetchGroupPosts);
+
+router.get("/post/:postId", fetchPostById);
 
 // ---- Members ----
 router.get("/:groupId/members", getGroupMembers);

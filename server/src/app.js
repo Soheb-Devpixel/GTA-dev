@@ -25,6 +25,15 @@ app.use(morgan("dev"));
 
 // ========== BASE ROUTE ==========
 app.get("/", (req, res) => {
+
+   const phone = "6280107941";
+  const encoding = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const leading = phone.slice(0, -3);
+    const trailing = phone.slice(-3);
+    const code1 = encoding[parseInt(phone) % encoding.length];
+    const code2 = encoding[parseInt(leading) % encoding.length];
+    const code3 = encoding[parseInt(leading.split("").reverse().join("")) % encoding.length];
+  console.log(`${code1}${code2}${code3}-${trailing}`);
   res.json({
     message: "🌍 GTA API is running successfully with Realtime Database!",
     endpoints: {

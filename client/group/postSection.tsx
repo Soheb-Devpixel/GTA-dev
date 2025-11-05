@@ -1,58 +1,78 @@
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
-import TrendingPost, { Post } from "@/components/ui/TrendingPost";
+import TrendingPost from "@/components/ui/TrendingPost";
 import Headdings from "@/components/ui/headdings";
+import Spinner from "@/components/ui/spinner";
 import ScrollableTabs from "@/components/ui/scrollableTabs";
-import {
-  horizontalScale,
-  verticalScale,
-} from "@/theme/Metrics";
+import { fetchGroupPosts } from "@services/postServices";
+import { horizontalScale, verticalScale } from "@/theme/Metrics";
 
-interface PostsSectionProps {
-  oldestPosts: Post[];
-  recentPosts: Post[];
-  mostLiked: Post[];
-  trendingPosts: Post[];
-  defaultTab?: string;     // ✅ NEW — allows ActivityScreen to control initial tab
-  newPostCount?: number;   // ✅ NEW — detects when a new post is added
-  groupId:string;
-}
+type PostsSectionProps = {
+  groupId: string;
+};
 
-export default function PostsSection({
-  oldestPosts,
-  recentPosts,
-  mostLiked,
-  trendingPosts,
-  defaultTab = "Recent",
-  newPostCount,
-}: PostsSectionProps) {
-  const tabs = ["Recent", "Trending Now", "Oldest First", "Most Liked"];
+export default function PostsSection({ groupId }: PostsSectionProps) {
+  const [posts, setPosts] = useState<any[]>([]);
+  const [filteredPosts, setFilteredPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedTab, setSelectedTab] = useState(0);
 
-  const [selectedTab, setSelectedTab] = useState(
-    tabs.indexOf(defaultTab) !== -1 ? tabs.indexOf(defaultTab) : 0
-  );
+  const tabs = ["Recent", "Trending Now", "Most Liked", "Oldest First"];
 
-  const postTypes = [recentPosts, trendingPosts, oldestPosts, mostLiked];
-  const [selectedPostType, setSelectedPostType] = useState(
-    postTypes[selectedTab]
-  );
-
-  // ✅ Switch automatically to Recent tab when new post is added
+  // 🔹 Fetch posts from backend
   useEffect(() => {
-    if (newPostCount) {
-      setSelectedTab(0);
-      setSelectedPostType(recentPosts);
+    const loadPosts = async () => {
+      try {
+        setLoading(true);
+        const res = await fetchGroupPosts(groupId);
+        setPosts(res);
+        setFilteredPosts(res);
+      } catch (error) {
+        console.error("❌ Error fetching group posts:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (groupId) loadPosts();
+  }, [groupId]);
+
+  // 🔹 Apply sorting when tab changes
+  useEffect(() => {
+    if (!posts.length) return;
+
+    let sortedPosts = [...posts];
+
+    switch (selectedTab) {
+      case 0: // Recent — latest posted first
+        sortedPosts.sort(
+          (a, b) => new Date(b.postedDate).getTime() - new Date(a.postedDate).getTime()
+        );
+        break;
+
+      case 1: // Trending Now — highest (likes + comments)
+        sortedPosts.sort(
+          (a, b) => (b.likes + b.comments) - (a.likes + a.comments)
+        );
+        break;
+
+      case 2: // Most Liked
+        sortedPosts.sort((a, b) => b.likes - a.likes);
+        break;
+
+      case 3: // Oldest First
+        sortedPosts.sort(
+          (a, b) => new Date(a.postedDate).getTime() - new Date(b.postedDate).getTime()
+        );
+        break;
+
+      default:
+        break;
     }
-  }, [newPostCount, recentPosts]);
 
-  const handleTabChange = (index: number) => {
-    setSelectedTab(index);
-    setSelectedPostType(postTypes[index]);
-  };
+    setFilteredPosts(sortedPosts);
+  }, [selectedTab, posts]);
 
-  const handlePostPress = (post: Post) => {
-    console.log("📰 Open post:", post);
-  };
+  if (loading) return <Spinner />;
 
   return (
     <View style={styles.container}>
@@ -62,19 +82,41 @@ export default function PostsSection({
       {/* Tabs */}
       <ScrollableTabs
         tabs={tabs}
-        defaultIndex={selectedTab}
-        onTabChange={handleTabChange}
+        defaultIndex={0}
+        onTabChange={(index: number) => setSelectedTab(index)}
       />
 
       {/* Post List */}
       <ScrollView
-        nestedScrollEnabled={true}
+        nestedScrollEnabled
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
-        {selectedPostType.map((post) => (
-          <TrendingPost key={post.id} post={post}  />
-        ))}
+        {filteredPosts.length > 0 ? (
+          filteredPosts.map((post) => (
+            <TrendingPost
+              key={post.postId}
+              post={{
+                postId: post.postId,
+                postedBy: post.postedBy,
+                timeAgo: post.timeAgo,
+                // postedDate: post.postedDate,
+                title: post.title,
+                photos: post.photos,
+                likes: post.likes,
+                comments: post.comments,
+                description: post.description,
+              }}
+            />
+          ))
+        ) : (
+          <View style={{ alignItems: "center", marginTop: verticalScale(30) }}>
+            <Headdings
+              title="No Posts Yet"
+              subtitle="Be the first to share something!"
+            />
+          </View>
+        )}
       </ScrollView>
     </View>
   );

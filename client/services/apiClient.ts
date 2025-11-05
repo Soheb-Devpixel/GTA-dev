@@ -2,8 +2,9 @@
 import axios from "axios";
 import Constants from "expo-constants";
 
-const API_BASE_URL = "http://192.168.1.6:3000/api"
-//   Constants.expoConfig?.extra?.API_BASE_URL || "http://192.168.1.7:3000/api"; 
+const API_BASE_URL = "http://192.168.1.23:3000/api"
+
+Constants.expoConfig?.extra?.API_BASE_URL || "http://192.168.1.7:3000/api"; 
 // 👆 replace with your local IP (not localhost)
 
 const apiClient = axios.create({
