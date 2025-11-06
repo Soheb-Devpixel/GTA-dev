@@ -1,30 +1,27 @@
 import React from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
-import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
 import { Ionicons } from "@expo/vector-icons";
-import { Href, useRouter } from "expo-router"; // 👈 import router
+import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
+import { Href, useRouter } from "expo-router";
 
 interface GroupHeaderProps {
   name: string;
   type: "Public" | "Private";
   image?: string;
-  backPath?: Href; // 👈 optional prop if you want to go to a specific route
+  backPath?: Href;
 }
 
 const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }) => {
   const router = useRouter();
 
   const handleBack = () => {
-    if (backPath) {
-      router.push(backPath); // 👈 go to specific route
-    } else {
-      router.back(); // 👈 go back to previous screen
-    }
+    if (backPath) router.push(backPath);
+    else router.back();
   };
 
   return (
     <View style={styles.container}>
-      {/* Left back icon */}
+      {/* Back Button */}
       <TouchableOpacity onPress={handleBack} activeOpacity={0.7}>
         <Ionicons
           name="chevron-back"
@@ -34,7 +31,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
         />
       </TouchableOpacity>
 
-      {/* Group avatar and text */}
+      {/* Group Info */}
       <View style={styles.groupInfo}>
         {image ? (
           <Image source={{ uri: image }} style={styles.avatar} />
@@ -46,7 +43,6 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
           <Text style={styles.groupName} numberOfLines={1}>
             {name}
           </Text>
-
           <View style={styles.typeBadge}>
             <Ionicons
               name={type === "Public" ? "globe-outline" : "lock-closed-outline"}
@@ -58,7 +54,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
         </View>
       </View>
 
-      {/* Right menu icon */}
+      {/* Menu Icon */}
       <Ionicons
         name="ellipsis-vertical"
         size={moderateScale(20)}
@@ -78,16 +74,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: horizontalScale(12),
     paddingVertical: verticalScale(12),
-    backgroundColor: "#fff",
+    backgroundColor: "#FFF",
     borderBottomWidth: 2,
     borderBottomColor: "#E0E0E0",
-    borderTopWidth:2,
-    borderTopColor:"#E0E0E0"
+    borderTopWidth: 2,
+    borderTopColor: "#E0E0E0",
   },
   backIcon: {
     marginRight: horizontalScale(12),
-    // height:verticalScale(28),
-    // width:horizontalScale(28)
   },
   groupInfo: {
     flex: 1,
@@ -101,7 +95,7 @@ const styles = StyleSheet.create({
     borderRadius: horizontalScale(8),
   },
   placeholder: {
-    backgroundColor: "#ddd",
+    backgroundColor: "#DDD",
   },
   textContainer: {
     flex: 1,
@@ -121,11 +115,12 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(3),
     marginTop: verticalScale(2),
     alignSelf: "flex-start",
-    borderWidth:1
+    borderWidth: 1,
+    borderColor: "#E0E0E0",
   },
   typeText: {
     fontSize: moderateScale(14),
-    fontWeight:"600",
+    fontWeight: "600",
     color: "#6E6E73",
     marginLeft: horizontalScale(4),
   },

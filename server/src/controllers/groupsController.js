@@ -18,23 +18,7 @@ export const getAllGroups = async (_req, res) => {
   }
 };
 
-// ✅ Get single group by ID
-// export const getGroupById = async (req, res) => {
-//   console.log("came here")
-//   try {
-//     const { groupId } = req.params;
-//     const doc = await db.collection("Groups").doc(groupId).get();
 
-//     if (!doc.exists)
-//       return res.status(404).json({ message: "Group not found" });
-
-//     res.status(200).json({ groupId, ...doc.data() });
-//   } catch (error) {
-//     res.status(500).json({ error: error.message });
-//   }
-// };
-
-// ✅ Create a group (custom ID)
 export const createGroup = async (req, res) => {
   try {
     const { groupId } = req.params;
@@ -427,6 +411,141 @@ export const fetchPostById= async (req, res) => {
     res.status(500).json({ error: "Failed to fetch post" });
   }
 };
+
+
+
+export const getGroupDetailsById = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    const docRef = db.collection("Groups").doc(groupId);
+    const docSnap = await docRef.get();
+
+    if (!docSnap.exists) {
+      return res.status(404).json({ success: false, message: "Group not found" });
+    }
+
+    const data = docSnap.data();
+
+    const groupData = {
+      id: docSnap.id,
+      groupName: data.groupName || "",
+      joinPolicy: data.joinPolicy || "open",
+      membersCount: data.membersCount || 0,
+      notifications: data.notifications || 0,
+      rules: data.rules || [],
+      status: data.status || "inactive",
+      visibility: data.visibility || "public",
+      description: data.description || "",
+      groupImageUrl: data.groupImageUrl || "",
+    };
+    console.log(groupData)
+
+    return res.status(200).json({ success: true, group: groupData });
+  } catch (error) {
+    console.error("❌ Error fetching group by ID:", error);
+    return res.status(500).json({ success: false, message: "Failed to fetch group data" });
+  }
+};
+
+
+export const requestToJoinGroup = async (req, res) => {
+  try {
+    const { userId, groupId, reason, contribution } = req.body;
+
+    if (!userId || !groupId) {
+      return res.status(400).json({ error: "userId and groupId are required" });
+    }
+
+    const requestedGroupRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("RequestedGroups")
+      .doc(groupId);
+
+    await requestedGroupRef.set({
+      groupId,
+      reason: reason || "",
+      contribution: contribution || "",
+      requestedAt: new Date(),
+      status: "requested",
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Join request with details saved successfully",
+    });
+  } catch (error) {
+    console.error("❌ Error saving join request:", error);
+    res.status(500).json({ error: "Failed to save join request" });
+  }
+};
+
+
+import admin from "firebase-admin";
+// const db = admin.firestore();
+
+export const joinPublicGroup = async (req, res) => {
+  try {
+    const { userId, groupId } = req.body;
+
+    if (!userId || !groupId) {
+      return res.status(400).json({ error: "userId and groupId are required" });
+    }
+
+    const batch = db.batch();
+
+    // References
+    const userGroupRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Groups")
+      .doc(groupId);
+
+    const groupMemberRef = db
+      .collection("Groups")
+      .doc(groupId)
+      .collection("members")
+      .doc(userId);
+
+    //Group ference
+    const groupRef = db.collection("Groups").doc(groupId);
+
+    // Increment membersCount in Groups collection
+    batch.update(groupRef, {
+      membersCount: admin.firestore.FieldValue.increment(1),
+    });
+
+    // Timestamps
+    const now = admin.firestore.Timestamp.now();
+
+    // Add in UserGroups
+    batch.set(userGroupRef, {
+      joinedDate: now,
+      status: "active",
+      favorite: false,
+    });
+
+    // Add in Groups.members
+    batch.set(groupMemberRef, {
+      joinedDate: now,
+      status: "active",
+      role: "member",
+    });
+
+    await batch.commit();
+
+    return res.status(200).json({
+      success: true,
+      message: "User successfully joined the group",
+    });
+  } catch (error) {
+    console.error("❌ Error in joinPublicGroup:", error);
+    res.status(500).json({ error: "Failed to join group" });
+  }
+};
+
+
+
 
 
 

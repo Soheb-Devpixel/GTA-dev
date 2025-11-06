@@ -3,21 +3,31 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import SearchGroupsBar from "./SearchGroupBar";
 import MyFavorites from "./MyFavorates";
 import SectionSeparator from "@/components/ui/SectionSeparator";
-import UserAllGroups from "./UserAllGroups"; // ✅ renamed for clarity
+import UserAllGroups from "./UserAllGroups";
 import { verticalScale } from "@/theme/Metrics";
 import { fetchUserGroupsById, UserGroupsResponse } from "@/services/userGroups";
 import Spinner from "@components/ui/spinner";
+import { useAuth } from "@/contexts/AuthContext";
+import EmptyState from "@/components/ui/EmtyState";
+import emptyBox from "@/assets/images/empty-box.png"; // ✅ image import
+import { useRouter } from "expo-router";
 
 export default function MyGroups() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [data, setData] = useState<UserGroupsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
       try {
-        console.log("Fetching user groups...");
-        const res = await fetchUserGroupsById("user1"); // dynamically replace later
-        console.log("user groups",res)
+        console.log("Fetching user groups for:", user.uid);
+        const res = await fetchUserGroupsById(user.uid);
         setData(res);
       } catch (err) {
         console.error("Error fetching user groups:", err);
@@ -25,15 +35,30 @@ export default function MyGroups() {
         setLoading(false);
       }
     };
-    load();
-  }, []);
 
+    if (!authLoading) load();
+  }, [user, authLoading]);
+
+  // ✅ Show loading spinner
   if (loading) return <Spinner fullScreen />;
 
-  // ✅ Extract favorites and all groups safely
-  const favoriteGroups = data?.joinedGroups?.filter(g => g.favorite) || [];
+  // ✅ If not authenticated → show empty state
+  if (!user) {
+    return (
+      <EmptyState
+        title="You're not logged in"
+        subtitle="Please login to view your joined and favorite groups."
+        highlightText="Login"
+        onHighlightPress={() => console.log("")}
+        image={emptyBox}
+        gap={50}
+      />
+    );
+  }
+
+  // ✅ Extract favorites and groups
+  const favoriteGroups = data?.joinedGroups?.filter((g) => g.favorite) || [];
   const allJoinedGroups = data?.joinedGroups || [];
-  const requestedGroups = data?.requestedGroups || [];
 
   return (
     <View style={styles.container}>
@@ -75,7 +100,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   scrollContainer: {
-    paddingTop: verticalScale(90), // leaves space for sticky search bar
+    paddingTop: verticalScale(90),
     paddingBottom: verticalScale(100),
   },
 });

@@ -14,11 +14,19 @@ import {
   getGroupMembersByGroupId,
   fetchGroupPosts,
   fetchPostById,
+  getGroupDetailsById,
+  requestToJoinGroup,
+  joinPublicGroup,
 } from "../controllers/groupsController.js";
 
 const router = express.Router();
 
+router.post("/request-to-join", requestToJoinGroup);
+
 router.get("/:groupId/members",getGroupMembersByGroupId);
+
+
+router.post("/join-public-group", joinPublicGroup);
 
 // 🧩 Fetch minimal group info (header)
 router.get("/:groupId", getGroupById);
@@ -29,6 +37,10 @@ router.get("/", getAllGroups);
 router.post("/:groupId", createGroup);
 router.put("/:groupId", updateGroup);
 router.delete("/:groupId", deleteGroup);
+router.get("/:groupId/details", getGroupDetailsById);
+
+
+
 
 
 router.get("/:groupId/posts", fetchGroupPosts);

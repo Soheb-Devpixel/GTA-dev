@@ -1,40 +1,100 @@
-import React from "react";
-import { View, ScrollView, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, ScrollView, StyleSheet, Alert } from "react-native";
 import GroupHeader from "@components/ui/groupHeader";
-import Tabs from "@components/ui/Tabs";
 import PublicGroupInfo from "@components/ui/publicGroupJoinInfo";
 import PrimaryButton from "@components/ui/primaryButton";
+import Spinner from "@components/ui/spinner";
+import LoginPromptModal from "@components/ui/LoginPromptModal";
 import { verticalScale, horizontalScale } from "@/theme/Metrics";
-import { Router, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
+import { fetchGroupDetailsById, joinPublicGroup } from "@/services/groupServices";
+import { useAuth } from "@/contexts/AuthContext";
 
-export default function PublicGroupJoin() {
+export default function PublicGroupJoin({ groupId }: { groupId: string }) {
   const router = useRouter();
-  const tabItems = [
-    { label: "Activity" },
-    { label: "Events", count: 12 },
-    { label: "People", count: 12 },
-  ];
+  const { user, loading: authLoading } = useAuth();
+  const [groupData, setGroupData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
-  const description = `Join our vibrant photography group, where creativity meets community! Whether you're a seasoned pro or just starting out, we welcome all skill levels. Our group hosts regular meetups, workshops, and photo walks, providing a fantastic opportunity to learn from each other and share tips. You'll have the chance to explore various photography styles, from landscape to portrait, and participate in exciting challenges that will push your creative boundaries. Plus, we organize monthly exhibitions to showcase our members' work. Connect with fellow photography enthusiasts, gain inspiration, and enhance your skills in a supportive environment. Let's capture the world together, one frame at a time!`;
+  // ✅ Fetch group info
+  useEffect(() => {
+    const loadGroup = async () => {
+      try {
+        if (!groupId) return;
+        const data = await fetchGroupDetailsById(groupId);
+        setGroupData(data);
+      } catch (error) {
+        console.error("❌ Error loading group:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadGroup();
+  }, [groupId]);
 
-  const rules = [
-    "Respect everyone's creative journey and provide constructive feedback.",
-    "Share your work regularly to inspire others and foster collaboration.",
-    "Attend at least one meetup each month to stay connected and build skills.",
-  ];
+  // ✅ Show spinner while loading
+  if (loading || authLoading) {
+    return (
+      <View style={styles.spinnerContainer}>
+        <Spinner />
+      </View>
+    );
+  }
+
+  // ✅ No group found
+  if (!groupData) {
+    return (
+      <View style={styles.spinnerContainer}>
+        <PrimaryButton label="Go Back" onPress={() => router.back()} />
+      </View>
+    );
+  }
+
+  const {
+    groupName,
+    visibility,
+    joinPolicy,
+    rules = [],
+    groupImageUrl,
+    description,
+  } = groupData;
+
+  // ✅ When Join button is pressed
+  const handleJoinPress = async () => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
+
+    try {
+      setJoining(true);
+      // 🚀 Call backend to insert join record
+      const response = await joinPublicGroup(user.uid, groupId);
+
+      if (response.success) {
+        Alert.alert("✅ Success", "You have successfully joined the group!");
+        // ✅ Redirect only after successful insert
+        router.replace({
+          pathname: "../group_screens/[group]",
+          params: { groupId },
+        });
+      } else {
+        Alert.alert("Error", response.message || "Failed to join group");
+      }
+    } catch (error) {
+      console.error("❌ Error joining group:", error);
+      Alert.alert("Error", "Something went wrong. Please try again later.");
+    } finally {
+      setJoining(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
-      {/* Fixed header and tabs */}
-      <GroupHeader
-        name="Hyderabad Photography"
-        type="Public"
-        // image="https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
-      />
+      <GroupHeader name={groupName} type={visibility} image={groupImageUrl} />
 
-      <Tabs tabs={tabItems} defaultIndex={0} />
-
-      {/* Scrollable only the content part */}
       <ScrollView
         style={styles.scrollArea}
         contentContainerStyle={{ paddingBottom: verticalScale(120) }}
@@ -43,19 +103,25 @@ export default function PublicGroupJoin() {
         <PublicGroupInfo description={description} rules={rules} />
       </ScrollView>
 
-      {/* Fixed Join Button */}
       <View style={styles.fixedButtonContainer}>
         <PrimaryButton
-  label="Join Group"
-  onPress={() =>
-  router.push({
-    pathname: "/group_screens/[group]",
-    params: { group: "123" },
-  })
-}
-/>
-
+          label={
+            joining
+              ? "Joining..."
+              : joinPolicy === "open"
+              ? "Join Group"
+              : "Request to Join"
+          }
+          onPress={handleJoinPress}
+          // disabled={joining}
+        />
       </View>
+
+      {/* ✅ Login Modal */}
+      <LoginPromptModal
+        visible={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+      />
     </View>
   );
 }
@@ -63,7 +129,7 @@ export default function PublicGroupJoin() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: "#FFF",
   },
   scrollArea: {
     flex: 1,
@@ -74,6 +140,12 @@ const styles = StyleSheet.create({
     bottom: verticalScale(24),
     left: horizontalScale(16),
     right: horizontalScale(16),
-    backgroundColor:"#FFF"
+    backgroundColor: "#FFF",
+  },
+  spinnerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#FFF",
   },
 });

@@ -9,10 +9,12 @@ import {
   addMultipleUsersGroups,
   addUserRequestedGroups,
   getUserGroups,
-  getRequestedGroups
+  getRequestedGroups,
+  getNotJoinedGroups
 } from "../controllers/userGroupsController.js";
 
 const router = express.Router();
+router.get("/notjoined", getNotJoinedGroups);
 
 // 🔹 GET /api/userGroups/:userId/requested
 router.get("/:userId/requested", getRequestedGroups);
@@ -27,5 +29,7 @@ router.get("/:userId/:groupId", getSingleUserGroup);
 router.post("/:userId", addGroupForUser);
 router.put("/:userId/:groupId", updateUserGroup);
 router.delete("/:userId/:groupId", deleteUserGroup);
+
+
 
 export default router;

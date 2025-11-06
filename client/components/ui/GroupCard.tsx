@@ -11,13 +11,7 @@ export default function GroupCard({ group, onPress }: { group: Group,onPress:()=
   const router = useRouter();
   
 
-  // const handlePress = () => {
-  //   console.log("🫡 Navigating to group:", group.groupName);
-  //   router.push({
-  //     pathname: "../group_screens/[group]",
-  //     params: { group: JSON.stringify(group) },
-  //   });
-  // };
+  
 
   return (
     <TouchableOpacity

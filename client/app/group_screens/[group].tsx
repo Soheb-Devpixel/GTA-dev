@@ -33,7 +33,6 @@ export default function Group() {
         setLoading(true);
         console.log("📡 Fetching group by ID:", groupId);
         const res = await fetchGroupHeaderById(groupId);
-        console.log(res)
         setGroup(res);
         setMembersCount(res.membersCount)
         setEventsCount(res.eventsCount)

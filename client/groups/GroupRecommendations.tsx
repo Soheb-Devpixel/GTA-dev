@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  TouchableOpacity,
   useWindowDimensions,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -14,9 +13,7 @@ import {
   verticalScale,
   moderateScale,
 } from "@/theme/Metrics";
-import { Group } from "../services/groupServices"
-
-
+import { Group } from "../services/groupServices";
 
 interface GroupRecommendationsProps {
   groups: Group[];
@@ -39,26 +36,42 @@ export default function GroupRecommendations({
     columns.push(groups.slice(i, i + 2));
   }
 
+  // 🔹 Scroll handler for dots
   const handleScroll = (event: any) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(offsetX / (width * 0.55));
     setCurrentIndex(index);
   };
-  const handleGroupPress = (groupId: string) => {
-    router.push({
-      pathname: "../group_screens/[group]",
-      params: { groupId },
-    });
+
+  // ✅ Navigate to correct screen based on group visibility
+  const handleGroupPress = (group: Group) => {
+    const groupId = group.groupId;
+
+    if (group.visibility === "public") {
+      router.push({
+        pathname: "/group_screens/publicGroup",
+        params: { groupId },
+      });
+    } else if (group.visibility === "private") {
+      router.push({
+        pathname: "/group_screens/privateGroup",
+        params: { groupId },
+      });
+    }
   };
 
+  // 🔹 Render pair of group cards in column
   const renderColumn = ({ item }: { item: Group[] }) => (
     <View style={styles.column}>
-    {item.map((group) => (
-      <View key={group.groupId} style={styles.cardTouchable}>
-        <GroupCard key={group.groupId} group={group} onPress={() => handleGroupPress(group.groupId)} />
-      </View>
-    ))}
-  </View>
+      {item.map((group) => (
+        <View key={group.groupId} style={styles.cardTouchable}>
+          <GroupCard
+            group={group}
+            onPress={() => handleGroupPress(group)}
+          />
+        </View>
+      ))}
+    </View>
   );
 
   return (

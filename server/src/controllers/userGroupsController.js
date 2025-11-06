@@ -219,6 +219,7 @@ export const getUserGroups = async (req, res) => {
     for (const doc of joinedGroupsSnap.docs) {
       const groupData = doc.data();
       const groupRef = await db.collection("Groups").doc(doc.id).get();
+     
 
       if (groupRef.exists) {
         const groupInfo = groupRef.data();
@@ -226,7 +227,7 @@ export const getUserGroups = async (req, res) => {
           groupId: doc.id,
           groupName: groupInfo.groupName || "Unnamed Group",
           groupImageUrl: groupInfo.groupImageUrl || "",
-          favorite: groupData.favorate || false,
+          favorite: groupData.favorite,
         });
       }
     }
@@ -320,6 +321,77 @@ export const getRequestedGroups = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch requested groups",
+    });
+  }
+};
+
+import admin from "firebase-admin";
+// const db = admin.firestore();
+
+/**
+ * GET /api/userGroups/notjoined?userId=<uid>
+ * Returns all groups the user is NOT part of and has NOT requested to join
+ */
+export const getNotJoinedGroups = async (req, res) => {
+  try {
+    const { userId } = req.query;
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "userId is required" });
+    }
+   
+
+    // 1️⃣ Get all group IDs user already joined
+    const joinedSnap = await db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Groups")
+      .get();
+
+    const joinedGroupIds = joinedSnap.docs.map((doc) => doc.id);
+
+    // 2️⃣ Get all group IDs user has requested to join
+    const requestedSnap = await db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("RequestedGroups")
+      .get();
+
+    const requestedGroupIds = requestedSnap.docs.map((doc) => doc.id);
+
+    // Combine to exclude both joined + requested
+    const excludedIds = [...joinedGroupIds, ...requestedGroupIds];
+
+    // 3️⃣ Fetch all groups
+    const groupsSnap = await db.collection("Groups").get();
+    if (groupsSnap.empty) {
+      return res.status(200).json({
+        success: true,
+        userId,
+        groups: [],
+      });
+    }
+
+    // 4️⃣ Filter out already joined/requested ones
+    const notJoinedGroups = groupsSnap.docs
+      .filter((doc) => !excludedIds.includes(doc.id))
+      .map((doc) => ({
+        groupId: doc.id,
+        ...doc.data(),
+      }));
+
+    // ✅ Send result
+    return res.status(200).json({
+      success: true,
+      userId,
+      total: notJoinedGroups.length,
+      groups: notJoinedGroups,
+    });
+  } catch (error) {
+    console.error("❌ Error in getNotJoinedGroups:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch not joined groups",
+      error: error.message,
     });
   }
 };

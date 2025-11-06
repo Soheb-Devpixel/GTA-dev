@@ -5,7 +5,7 @@ import GroupListItem from "@/components/ui/GroupItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 
 interface Group {
-  id: string;
+  groupId: string;
   groupName: string;
   membersCount: number;
   eventsCount: number;
@@ -20,13 +20,22 @@ interface AllGroupsProps {
 export default function AllGroups({ groups }: AllGroupsProps) {
   const router = useRouter();
 
-  // ✅ handlePress in parent
-  const handlePress = (groupId: string) => {
-    router.push({
-      pathname: "/group_screens/[group]",
-      params: { group: groupId },
-    });
+  const handlePress = (groupId: string, visibility: string) => {
+    console.log("came here ")
+    console.log(visibility)
+    if (visibility === "public") {
+      router.push({
+        pathname: "/group_screens/privateGroup", // ✅ use absolute path
+        params: { groupId },
+      });
+    } else if (visibility === "private") {
+      router.push({
+        pathname: "/group_screens/privateGroup", // ✅ absolute path
+        params: { groupId },
+      });
+    }
   };
+
 
   return (
     <View style={styles.container}>
@@ -37,15 +46,15 @@ export default function AllGroups({ groups }: AllGroupsProps) {
         contentContainerStyle={styles.scrollContainer}
       >
         {groups.map((group, index) => (
-          <View key={group.id || index}>
+          <View key={group.groupId || index}>
             <GroupListItem
-              id={group.id}
+              id={group.groupId}
               name={group.groupName}
               members={group.membersCount}
               events={group.eventsCount}
               type={group.visibility}
               notificationCount={group.notifications}
-              onPress={() => handlePress(group.id)} // 👈 handled here
+              onPress={() => handlePress(group.groupId, group.visibility)} // 👈 handled here
             />
             {index !== groups.length - 1 && <View style={styles.divider} />}
           </View>
