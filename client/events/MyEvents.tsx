@@ -3,38 +3,39 @@ import {
   ScrollView,
   View,
   ActivityIndicator,
-  Text,
   RefreshControl,
   TouchableOpacity,
+  StyleSheet,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { verticalScale } from "../theme/Metrics";
+import { verticalScale, horizontalScale } from "../theme/Metrics";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
 import Headdings from "@components/ui/headdings";
+import SearchBar from "@/components/ui/SearchBar";
 import EventListItem from "@components/ui/EventListItem";
+import EmptyState from "@/components/ui/EmtyState";
+import emptyBox from "@/assets/images/empty-box.png";
+
 import { getUpcomingEvents, Event } from "@services/eventServices";
 import { getUserRegisteredEvents } from "@services/userGroups";
+import { useAuth } from "@/contexts/AuthContext";
 
-interface MyEventsProps {
-  searchText: string;
-}
-
-export default function MyEvents({ searchText }: MyEventsProps) {
+export default function MyEvents() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+
+  const [searchText, setSearchText] = useState("");
   const [upcoming, setUpcoming] = useState<Event[]>([]);
   const [registered, setRegistered] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // 🔹 Replace with actual logged-in user ID
-  const userId = "user1";
-
-  // 🔹 Fetch both registered and upcoming events
+  // ✅ Fetch both registered + upcoming events
   const loadEvents = async () => {
     try {
       const [registeredData, upcomingData] = await Promise.all([
-        getUserRegisteredEvents(userId),
+        user ? getUserRegisteredEvents(user.uid) : Promise.resolve({ events: [] }),
         getUpcomingEvents(),
       ]);
 
@@ -50,28 +51,38 @@ export default function MyEvents({ searchText }: MyEventsProps) {
 
   useEffect(() => {
     loadEvents();
-  }, []);
+  }, [user]);
 
-  // 🔹 Pull-to-refresh
+  // ✅ Pull-to-refresh
   const onRefresh = async () => {
     setRefreshing(true);
     await loadEvents();
   };
 
-  // 🔹 Filter registered events based on parent search text
+  // ✅ Filter user-registered events based on search text
   const filteredEvents = useMemo(() => {
     if (!searchText) return registered;
     const lower = searchText.toLowerCase();
     return registered.filter(
       (e) =>
         e.eventName?.toLowerCase().includes(lower) ||
-        e.venue?.toLowerCase().includes(lower) 
+        e.venue?.toLowerCase().includes(lower)
     );
   }, [searchText, registered]);
 
+  // ✅ Auth loading spinner
+  if (authLoading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#EA2934" />
+      </View>
+    );
+  }
+
+  // ✅ Loading events
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <View style={styles.center}>
         <ActivityIndicator size="large" color="#EA2934" />
       </View>
     );
@@ -79,11 +90,20 @@ export default function MyEvents({ searchText }: MyEventsProps) {
 
   return (
     <ScrollView
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
+      contentContainerStyle={{ flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {/* 🔹 Show upcoming events only when not searching */}
+      {/* 🔍 Local Search Bar */}
+      <View style={styles.searchRow}>
+        <SearchBar
+          placeholder="Search your registered events..."
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+      </View>
+      <SectionSeparator />
+
+      {/* 🔹 Always show upcoming events */}
       {!searchText && upcoming.length > 0 && (
         <>
           <ScrollableEvents
@@ -95,20 +115,38 @@ export default function MyEvents({ searchText }: MyEventsProps) {
         </>
       )}
 
+      {/* 🔹 Registered Events Section */}
       <Headdings
         title="My Registered Events"
         subtitle="Events you’ve registered for"
       />
+      <View style={styles.dividerLine} />
 
-      {/* 🔹 Empty or filtered results */}
-      {filteredEvents.length === 0 ? (
-        <View style={{ alignItems: "center", marginTop: 50 }}>
-          <Text style={{ color: "#777", fontSize: 15 }}>
-            {searchText
-              ? `No results found for “${searchText}”.`
-              : "You haven’t registered for any events yet."}
-          </Text>
-        </View>
+      {/* ✅ If user not logged in → show EmptyState after heading */}
+      {!user ? (
+        <EmptyState
+          title="You're not logged in"
+          subtitle="Please login to view your joined and registered events."
+          highlightText="Login"
+          onHighlightPress={() => router.push("/auth/Login")}
+          image={emptyBox}
+          gap={50}
+        />
+      ) : filteredEvents.length === 0 ? (
+        <EmptyState
+          title={
+            searchText
+              ? "No results found"
+              : "You haven’t registered for any events yet"
+          }
+          subtitle={
+            searchText
+              ? "Try searching with different keywords."
+              : "Your registered events will appear here once you join them."
+          }
+          image={emptyBox}
+          gap={40}
+        />
       ) : (
         <View style={{ marginBottom: verticalScale(300) }}>
           {filteredEvents.map((event) => (
@@ -132,3 +170,23 @@ export default function MyEvents({ searchText }: MyEventsProps) {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  searchRow: {
+    paddingHorizontal: horizontalScale(10),
+    paddingVertical: verticalScale(10),
+    marginTop: verticalScale(5),
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dividerLine: {
+    height: 1,
+    backgroundColor: "#D7D7D7",
+    marginTop: verticalScale(8),
+    marginBottom: verticalScale(10),
+    marginHorizontal: 16,
+  },
+});

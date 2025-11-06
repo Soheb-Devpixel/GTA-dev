@@ -4,33 +4,39 @@ import {
   TouchableOpacity,
   View,
   ActivityIndicator,
-  Text,
   RefreshControl,
+  StyleSheet,
+  Text,
 } from "react-native";
-import { verticalScale } from "../theme/Metrics";
+import { useRouter } from "expo-router";
+import { verticalScale, horizontalScale } from "../theme/Metrics";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
 import Headdings from "@components/ui/headdings";
+import SearchBar from "@/components/ui/SearchBar";
 import EventListItem from "@components/ui/EventListItem";
-import { fetchEvents, getUpcomingEvents, Event } from "@services/eventServices";
-import { useRouter } from "expo-router";
+import EmptyState from "@/components/ui/EmtyState";
+import emptyBox from "@/assets/images/empty-box.png";
 
-export default function Explore({ searchText }: { searchText: string }) {
+import { fetchEvents, getUpcomingEvents, Event } from "@services/eventServices";
+
+export default function Explore() {
   const router = useRouter();
+  const [searchText, setSearchText] = useState("");
   const [events, setEvents] = useState<Event[]>([]);
   const [upcoming, setUpcoming] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // 🔹 Fetch events
+  // ✅ Fetch events
   const loadEvents = async () => {
     try {
       const [allData, upcomingData] = await Promise.all([
         fetchEvents(),
         getUpcomingEvents(),
       ]);
-      setEvents(allData);
-      setUpcoming(upcomingData);
+      setEvents(allData || []);
+      setUpcoming(upcomingData || []);
     } catch (err) {
       console.error("❌ Error loading events:", err);
     } finally {
@@ -43,13 +49,13 @@ export default function Explore({ searchText }: { searchText: string }) {
     loadEvents();
   }, []);
 
-  // 🔹 Pull-to-refresh
+  // ✅ Pull-to-refresh
   const onRefresh = async () => {
     setRefreshing(true);
     await loadEvents();
   };
 
-  // 🔹 Filter events based on search text
+  // ✅ Filter events based on search text
   const filteredEvents = useMemo(() => {
     if (!searchText) return events;
     const lower = searchText.toLowerCase();
@@ -60,9 +66,10 @@ export default function Explore({ searchText }: { searchText: string }) {
     );
   }, [searchText, events]);
 
+  // ✅ Loading spinner
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <View style={styles.center}>
         <ActivityIndicator size="large" color="#EA2934" />
       </View>
     );
@@ -70,11 +77,20 @@ export default function Explore({ searchText }: { searchText: string }) {
 
   return (
     <ScrollView
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
+      contentContainerStyle={{ flexGrow: 1 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {/* 🔹 Show upcoming events carousel only when no search is active */}
+      {/* 🔍 Local Search Bar */}
+      <View style={styles.searchRow}>
+        <SearchBar
+          placeholder="Search events..."
+          value={searchText}
+          onChangeText={setSearchText}
+        />
+      </View>
+      <SectionSeparator />
+
+      {/* 🔹 Recommended Events */}
       {!searchText && upcoming.length > 0 && (
         <>
           <ScrollableEvents
@@ -86,14 +102,22 @@ export default function Explore({ searchText }: { searchText: string }) {
         </>
       )}
 
+      {/* 🔹 All Events Section */}
       <Headdings title="All Events" subtitle="Explore all available events" />
+      <View style={styles.dividerLine} />
 
+      {/* ✅ Empty or Filtered Results */}
       {filteredEvents.length === 0 ? (
-        <View style={{ alignItems: "center", marginTop: 50 }}>
-          <Text style={{ color: "#777", fontSize: 15 }}>
-            No events found for “{searchText}”.
-          </Text>
-        </View>
+        <EmptyState
+          title={searchText ? "No results found" : "No events available"}
+          subtitle={
+            searchText
+              ? "Try searching with different keywords."
+              : "Currently, there are no events to display."
+          }
+          image={emptyBox}
+          gap={40}
+        />
       ) : (
         <View style={{ marginBottom: verticalScale(300) }}>
           {filteredEvents.map((event) => (
@@ -117,3 +141,23 @@ export default function Explore({ searchText }: { searchText: string }) {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  searchRow: {
+    paddingHorizontal: horizontalScale(10),
+    paddingVertical: verticalScale(10),
+    marginTop: verticalScale(5),
+  },
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  dividerLine: {
+    height: 1,
+    backgroundColor: "#D7D7D7",
+    marginTop: verticalScale(8),
+    marginBottom: verticalScale(10),
+    marginHorizontal: 16,
+  },
+});
