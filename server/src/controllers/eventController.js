@@ -24,28 +24,113 @@ export const getAllEvents = async (req, res) => {
 };
 
 
-// ✅ GET /api/events/upcoming
 export const getUpcomingEvents = async (req, res) => {
   try {
     const now = new Date();
+
+    // 1️⃣ Fetch all active events with future start dates
     const snapshot = await db
       .collection(EVENTS_COLLECTION)
       .where("status", "==", "active")
       .where("startDate", ">", now)
       .orderBy("startDate", "asc")
       .get();
+    
+    if (snapshot.empty) {
+      return res.status(200).json({
+        success: true,
+        totalCount: 0,
+        events: [],
+      });
+    }
 
-    const events = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
+    // 2️⃣ Process events — formatting, date range, filtering
+    const upcomingEvents = snapshot.docs
+      .map((doc) => {
+        const data = doc.data();
+        if (!data?.startDate) return null;
 
-    return res.status(200).json(events);
-  } catch (err) {
-    console.error("getUpcomingEvents error:", err);
-    return res.status(500).json({ error: err.message });
+        const start = data.startDate.toDate ? data.startDate.toDate() : new Date(data.startDate);
+        const end = data.endDate?.toDate?.();
+
+        // Skip past events (edge cases with bad data)
+        if (start.getTime() <= now.getTime()) return null;
+
+        // Helper: format a single date
+        const fmtDate = (d) =>
+          d?.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }) ?? "";
+
+        // Helper: build display range
+        const buildRange = (s, e) => {
+          if (!s && !e) return "";
+          if (!s) return fmtDate(e);
+          if (!e) return fmtDate(s);
+
+          if (
+            s.getFullYear() === e.getFullYear() &&
+            s.getMonth() === e.getMonth() &&
+            s.getDate() === e.getDate()
+          ) {
+            return fmtDate(s);
+          }
+
+          if (
+            s.getMonth() === e.getMonth() &&
+            s.getFullYear() === e.getFullYear()
+          ) {
+            const month = s.toLocaleDateString("en-US", { month: "short" });
+            return `${month} ${s.getDate()}–${e.getDate()}, ${s.getFullYear()}`;
+          }
+
+          return `${fmtDate(s)} – ${fmtDate(e)}`;
+        };
+
+        // 3️⃣ Build clean event object
+        return {
+          id: doc.id,
+          eventName: data.eventName || "",
+          description: data.description || "",
+          startAtISO: start.toISOString(),
+          endAtISO: end ? end.toISOString() : null,
+          dateRangeLabel: buildRange(start, end),
+          venue: data.venue || "",
+          capacity: data.capacity || 0,
+          registrationFee: data.registrationFee || 0,
+          attendeesCount: data.attendeesCount || 0,
+          interestedCount: data.interestedCount || 0,
+          coverImageUrl: data.coverImageUrl || "",
+          createdBy: data.createdBy || "",
+          createdDate: data.createdDate || "",
+          updatedDate: data.updatedDate || "",
+          groupId: data.groupId || "",
+          status: data.status || "",
+          visibility: data.visibility || "",
+          rules: data.rules || "",
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => new Date(a.startAtISO) - new Date(b.startAtISO));
+
+    // 4️⃣ Return unified response
+    console.log('upcoming events:',upcomingEvents);
+    return res.status(200).json({
+      success: true,
+      totalCount: upcomingEvents.length,
+      events: upcomingEvents,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching upcoming events:", error);
+    return res.status(500).json({
+      success: false,
+      error: "Failed to fetch upcoming events",
+    });
   }
 };
+
 
 // ✅ GET /api/events/search?query=...
 export const searchEvents = async (req, res) => {
@@ -177,6 +262,35 @@ export const deleteEvent = async (req, res) => {
   }
 };
 
+export const getProgramSpeakers = async (req, res) => {
+  try {
+    const { eventId, programId } = req.params;
+    if (!eventId || !programId)
+      return res.status(400).json({ error: "Missing eventId or programId" });
+
+    const snapshot = await db
+      .collection("Events")
+      .doc(eventId)
+      .collection("Program Schedule")
+      .doc(programId)
+      .collection("Speakers")
+      .get();
+
+    if (snapshot.empty)
+      return res.status(404).json({ message: "No speakers found." });
+
+    const speakers = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    return res.status(200).json({ success: true, speakers });
+  } catch (err) {
+    console.error("Error fetching speakers:", err);
+    return res.status(500).json({ error: err.message });
+  }
+};
+
 export const getDailySchedule = async (req, res) => {
   try {
     const { eventId, programId } = req.params;
@@ -213,19 +327,35 @@ export const getDailySchedule = async (req, res) => {
 export const getProgramSchedule = async (req, res) => {
   try {
     const { eventId } = req.params;
-    const docRef = db.collection(EVENTS_COLLECTION).doc(eventId).collection("Program Schedule").get();
-    const doc = await docRef.get();
 
-    if (!doc.exists) {
-      return res.status(404).json({ error: "Event not found" });
+    if (!eventId) {
+      return res.status(400).json({ error: "Missing eventId" });
     }
 
-    return res.status(200).json({ id: doc.id, ...doc.data() });
+    // ✅ Query the "Program Schedule" subcollection
+    const snapshot = await db
+      .collection("Events") // or use EVENTS_COLLECTION if defined
+      .doc(eventId)
+      .collection("Program Schedule")
+      .get();
+
+    if (snapshot.empty) {
+      return res.status(404).json({ message: "No program schedule found for this event." });
+    }
+
+    // ✅ Map all program documents
+    const programs = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    return res.status(200).json({ success: true, programs });
   } catch (err) {
-    console.error("getProgramSchedule error:", err);
+    console.error("🔥 getProgramSchedule error:", err);
     return res.status(500).json({ error: err.message });
   }
-}
+};
+
 
 // ✅ GET /api/events/:eventId/attendees
 export const getEventAttendees = async (req, res) => {

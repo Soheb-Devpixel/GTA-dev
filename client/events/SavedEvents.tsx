@@ -1,45 +1,117 @@
-import EventListItem from '@/components/ui/EventListItem'
-import Headdings from '@/components/ui/headdings'
-import React from 'react'
-import { ScrollView, View } from 'react-native'
-import { verticalScale } from '../theme/Metrics'
+import EventListItem from "@/components/ui/EventListItem";
+import Headdings from "@/components/ui/headdings";
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  ScrollView,
+  View,
+  ActivityIndicator,
+  Text,
+  RefreshControl,
+  TouchableOpacity,
+} from "react-native";
+import { verticalScale } from "../theme/Metrics";
+import SectionSeparator from "@components/ui/SectionSeparator";
+import { getUserSavedEvents } from "@services/userGroups";
+import { useRouter } from "expo-router";
+import { Event } from "@services/eventServices";
 
-export default function SavedEvents() {
-  const events = [
-    {
-      id: "1",
-      eventName: "World Mega Convention 2025",
-      coverImageUrl: require("@/assets/images/gta1.jpg"),
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      startDate: "2025-12-27",
-      attendeesCount: 150,
-      isSaved: false,
-    },
-    {
-      id: "2",
-      eventName: "Global Innovation Summit 2026",
-      coverImageUrl: require("@/assets/images/gta2.jpeg"),
-      venue: "Tech Park",
-      location: "Bangalore",
-      startDate: "2025-12-28",
-      attendeesCount: 200,
-      isSaved: false,
-    },
-  ];  
-  
+interface SavedEventsProps {
+  searchText: string;
+}
+
+export default function SavedEvents({ searchText }: SavedEventsProps) {
+  const router = useRouter();
+  const [saved, setSaved] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // 🔹 Replace this with actual logged-in user's ID
+  const userId = "user1";
+
+  // 🔹 Load saved events
+  const loadEvents = async () => {
+    try {
+      const savedData = await getUserSavedEvents(userId);
+      setSaved(savedData?.events || []);
+    } catch (err) {
+      console.error("❌ Error loading SavedEvents:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  // 🔹 Pull-to-refresh
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadEvents();
+  };
+
+  // 🔹 Filter saved events based on search text
+  const filteredEvents = useMemo(() => {
+    if (!searchText) return saved;
+    const lower = searchText.toLowerCase();
+    return saved.filter(
+      (e) =>
+        e.eventName?.toLowerCase().includes(lower) ||
+        e.venue?.toLowerCase().includes(lower) 
+    );
+  }, [searchText, saved]);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#EA2934" />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView>
-      <View>
-        <Headdings title="Your Bookmarked Events" subtitle="Lorem ispsum lorem ipsum" />
-      </View>
+    <ScrollView
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    >
+      <Headdings
+        title="Your Saved Events"
+        subtitle="All events you’ve bookmarked for later"
+      />
 
-      <View style={{ marginBottom: verticalScale(300) }}>
-        {events.map((event) => (
-          <EventListItem key={event.id} {...event} />
-        ))}
-      </View>
+      <SectionSeparator />
+
+      {/* 🔹 Empty or filtered results */}
+      {filteredEvents.length === 0 ? (
+        <View style={{ alignItems: "center", marginTop: 50 }}>
+          <Text style={{ color: "#777", fontSize: 15 }}>
+            {searchText
+              ? `No results found for “${searchText}”.`
+              : "You haven’t saved any events yet."}
+          </Text>
+        </View>
+      ) : (
+        <View style={{ marginBottom: verticalScale(300) }}>
+          {filteredEvents.map((event) => (
+            <TouchableOpacity
+              key={event.id}
+              onPress={() =>
+                router.push({
+                  pathname: "/event-details/[id]",
+                  params: {
+                    id: event.id ?? "",
+                    event: JSON.stringify(event),
+                  },
+                })
+              }
+            >
+              <EventListItem {...event} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </ScrollView>
-  )
+  );
 }

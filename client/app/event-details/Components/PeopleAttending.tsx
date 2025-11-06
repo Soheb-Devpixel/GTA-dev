@@ -115,7 +115,7 @@ export default function PeopleAttending({ eventId, onViewAll }: PeopleAttendingP
   );
 }
 
-const AVATAR_SIZE = 55;
+const AVATAR_SIZE = 65;
 
 const styles = StyleSheet.create({
   attendeesSection: {
@@ -138,14 +138,14 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(16),
   },
   sectionTitle: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(20),
     fontWeight: "700",
     color: "#000",
   },
   viewAllRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   viewAll: { fontSize: 14, fontWeight: "700", color: "#333" },
   attendeeAvatar: {
-    marginRight: horizontalScale(12),
+    marginRight: horizontalScale(4),
     justifyContent: "center",
     alignItems: "center",
   },

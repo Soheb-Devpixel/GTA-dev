@@ -43,3 +43,21 @@ export const fetchRequestedGroups = async (
   const response = await apiClient.get(`/userGroups/${userId}/requested`);
   return response.data;
 };
+
+
+// User Event Serives
+
+export const getUserRegisteredEvents = async(
+  userId: string
+) =>{
+ const response = await apiClient.get(`/userGroups/${userId}/getmyevents`);
+ return response.data;
+}
+
+
+export const getUserSavedEvents = async(
+  userId: string
+) =>{
+ const response = await apiClient.get(`/userGroups/${userId}/getsavedevents`);
+ return response.data;
+}

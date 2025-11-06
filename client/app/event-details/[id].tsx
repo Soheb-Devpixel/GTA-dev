@@ -18,14 +18,20 @@ import Speakers from "./Components/Speakers";
 import Rules from "./Components/Rules";
 import Schedule from "./Components/Schedule";
 import SectionSeparator from "../../components/ui/SectionSeparator";
-import { fetchEventById, Event } from "@/services/eventServices";
+import {
+  fetchEventById,
+  fetchProgramSchedule,
+  fetchDailySchedule,
+  fetchProgramSpeakers,
+  Event,
+} from "@/services/eventServices";
 import { Image } from "expo-image";
 
-// ✅ Helper functions
+// ✅ Helper Functions
 const toDate = (value?: any): Date | undefined => {
   if (!value) return undefined;
   if (value instanceof Date) return value;
-  if (typeof value?.toDate === "function") return value.toDate(); // Firestore Timestamp
+  if (typeof value?.toDate === "function") return value.toDate();
   if (typeof value === "object" && "_seconds" in value)
     return new Date(value._seconds * 1000);
   if (typeof value === "string") return new Date(value);
@@ -35,16 +41,15 @@ const toDate = (value?: any): Date | undefined => {
 const formatDateRange = (startDate?: any, endDate?: any): string => {
   const start = toDate(startDate);
   const end = toDate(endDate);
-
   if (!start && !end) return "TBD";
   if (!end || !start)
-    return start?.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }) || "TBD";
-
-  // ✅ Same day
+    return (
+      start?.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }) || "TBD"
+    );
   if (
     start.getFullYear() === end.getFullYear() &&
     start.getMonth() === end.getMonth() &&
@@ -56,8 +61,6 @@ const formatDateRange = (startDate?: any, endDate?: any): string => {
       year: "numeric",
     })}`;
   }
-
-  // ✅ Same month
   if (
     start.getFullYear() === end.getFullYear() &&
     start.getMonth() === end.getMonth()
@@ -66,8 +69,6 @@ const formatDateRange = (startDate?: any, endDate?: any): string => {
       month: "short",
     })} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
   }
-
-  // ✅ Different months
   return `${start.toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -83,21 +84,43 @@ export default function EventDetails() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const statusBarHeight = Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
+  const statusBarHeight =
+    Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
   const topPadding = Math.max(insets.top, statusBarHeight, 24);
 
   const [eventData, setEventData] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRegistered, setIsRegistered] = useState(false);
-  const [selectedDay, setSelectedDay] = useState(1);
+  const [programs, setPrograms] = useState<any[]>([]);
+  const [selectedProgram, setSelectedProgram] = useState<string | null>(null);
+  const [scheduleItems, setScheduleItems] = useState<any[]>([]);
+  const [programDescription, setProgramDescription] = useState<string>("");
+  const [speakers, setSpeakers] = useState<any[]>([]);
+  const [programLoading, setProgramLoading] = useState(false);
 
-  // ✅ Fetch event by ID
+  // ✅ Fetch main event info
   useEffect(() => {
     const loadEvent = async () => {
       try {
         if (!id) return;
         const data = await fetchEventById(id as string);
         setEventData(data);
+
+        // ✅ Try fetching all programs — handle missing Program Schedule gracefully
+        try {
+          const programsData = await fetchProgramSchedule(id as string);
+          if (Array.isArray(programsData) && programsData.length > 0) {
+            setPrograms(programsData);
+            setSelectedProgram(programsData[0].id);
+          } else {
+            setPrograms([]);
+            setSelectedProgram(null);
+          }
+        } catch {
+          console.warn("⚠️ No program schedule found for this event.");
+          setPrograms([]);
+          setSelectedProgram(null);
+        }
       } catch (err) {
         console.error("Error loading event:", err);
       } finally {
@@ -105,9 +128,72 @@ export default function EventDetails() {
       }
     };
     loadEvent();
-    console.log("Loading event with ID:", eventData?.rules);
   }, [id]);
 
+  // ✅ Fetch selected program details (schedule + speakers)
+  useEffect(() => {
+    const loadProgramData = async () => {
+      if (!id || !selectedProgram) return;
+      setProgramLoading(true);
+
+      try {
+        const dailyData = await fetchDailySchedule(id as string, selectedProgram);
+        setProgramDescription(dailyData?.Description || "");
+
+        // ✅ Parse schedule string safely
+        if (typeof dailyData?.Schedule === "string" && dailyData.Schedule.trim() !== "") {
+          try {
+            const rawEntries: string[] = dailyData.Schedule
+              .split(/\s(?=\d{1,2}:\d{2}\s?(?:AM|PM))/i)
+              .map((e: string) => e.trim())
+              .filter((e: string) => e.length > 0);
+
+            const formatted: { time: string; title: string }[] = rawEntries.map(
+              (entry: string) => {
+                const parts = entry.split("|");
+                const time = parts[0]?.trim() || "";
+                const title = parts.slice(1).join(" ").trim() || "";
+                return { time, title };
+              }
+            );
+            setScheduleItems(formatted);
+          } catch (err) {
+            console.warn("⚠️ Schedule parsing failed:", err);
+            setScheduleItems([]);
+          }
+        } else {
+          setScheduleItems([]);
+        }
+
+        // ✅ Fetch speakers (safe fallback)
+        try {
+          const speakersData = await fetchProgramSpeakers(
+            id as string,
+            selectedProgram
+          );
+          if (Array.isArray(speakersData) && speakersData.length > 0) {
+            setSpeakers(speakersData);
+          } else {
+            setSpeakers([]);
+          }
+        } catch {
+          console.warn("⚠️ No speakers found for this program.");
+          setSpeakers([]);
+        }
+      } catch (err) {
+        console.error("Error loading program details:", err);
+        setProgramDescription("");
+        setScheduleItems([]);
+        setSpeakers([]);
+      } finally {
+        setProgramLoading(false);
+      }
+    };
+
+    loadProgramData();
+  }, [id, selectedProgram]);
+
+  // ✅ Loading state
   if (loading) {
     return (
       <View style={[styles.centered, { paddingTop: topPadding }]}>
@@ -116,6 +202,7 @@ export default function EventDetails() {
     );
   }
 
+  // ✅ Not found
   if (!eventData) {
     return (
       <View style={[styles.centered, { paddingTop: topPadding }]}>
@@ -124,30 +211,10 @@ export default function EventDetails() {
     );
   }
 
-  const speakers = [
-    { id: 1, name: "Speaker A", image: "" },
-    { id: 2, name: "Speaker B", image: "" },
-    { id: 3, name: "Speaker C", image: "" },
-  ];
-
-  const rules = [
-    "Respect everyone's creative journey and provide constructive feedback.",
-    "Attend at least one meetup each month to stay connected with the group.",
-    "Keep our community positive and encouraging for all members.",
-  ];
-
-  const scheduleDay1 = [
-    { time: "09:00 AM", title: "Guest Arrival & Registration" },
-    { time: "10:00 AM", title: "Inaugural Ceremony" },
-    { time: "11:30 AM", title: "Leadership Address" },
-    { time: "01:00 PM", title: "Networking Lunch" },
-  ];
-
-  const scheduleDay2 = [
-    { time: "09:00 AM", title: "Meet and Greet" },
-    { time: "10:00 AM", title: "Panel Discussion" },
-    { time: "01:00 PM", title: "Closing Ceremony" },
-  ];
+  const rules =
+    typeof eventData.rules === "string"
+      ? eventData.rules.split(/\r?\n/).filter((line) => line.trim() !== "")
+      : [];
 
   return (
     <>
@@ -163,89 +230,105 @@ export default function EventDetails() {
           </Text>
           <View style={styles.headerActions}>
             <TouchableOpacity>
-              <MaterialIcons
-                name="bookmark-border"
-                size={24}
-                color="#FFD700"
-              />
+              <MaterialIcons name="bookmark-border" size={24} color="#FFD700" />
             </TouchableOpacity>
           </View>
         </View>
 
         <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
           {/* Banner */}
-          {/* ✅ Banner Section with Image Fallback */}
           <View style={styles.eventBanner}>
             {eventData.coverImageUrl ? (
               <View style={styles.bannerWrapper}>
                 <View style={styles.overlay} />
-                <Image
-                  source={{ uri: eventData.coverImageUrl }}
-                  style={styles.coverImage}
-                />
+                <Image source={{ uri: eventData.coverImageUrl }} style={styles.coverImage} />
               </View>
             ) : (
               <MaterialIcons name="event" size={60} color="#EA2934" />
             )}
           </View>
 
-
           {/* Details */}
           <View style={styles.detailsSection}>
             <Text style={styles.sectionTitle}>Details</Text>
-
             <View style={styles.infoRow}>
               <MaterialIcons name="calendar-today" size={20} color="#000" />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoBold}>
-                  {formatDateRange(eventData.startDate, eventData.endDate)}
-                </Text>
-              </View>
+              <Text style={styles.infoBold}>
+                {formatDateRange(eventData.startDate, eventData.endDate)}
+              </Text>
             </View>
-
             <View style={styles.infoRow}>
               <MaterialIcons name="location-on" size={20} color="#000" />
-              <View style={styles.infoContent}>
-                <Text style={styles.infoBold}>{eventData.venue || "Venue TBD"}</Text>
-              </View>
+              <Text style={styles.infoBold}>{eventData.venue || "Venue TBD"}</Text>
             </View>
           </View>
 
           {/* Attendees */}
-          <PeopleAttending
-            eventId={id as string}
-            onViewAll={() => console.log("Navigating to attendee list for", id)}
-          />
+          <PeopleAttending eventId={id as string} onViewAll={() => console.log("View attendees")} />
           <SectionSeparator />
 
-          {/* Tabs */}
-          <View style={styles.tabContainer}>
-            {[1, 2].map((day) => (
-              <TouchableOpacity
-                key={day}
-                style={[styles.tab, selectedDay === day && styles.tabActive]}
-                onPress={() => setSelectedDay(day)}
-              >
-                <Text style={[styles.tabText, selectedDay === day && styles.tabTextActive]}>
-                  Day {day}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          {/* Program Tabs or No Program */}
+          {programs.length > 0 ? (
+            <View style={styles.tabContainer}>
+              {programs.map((program, index) => (
+                <TouchableOpacity
+                  key={program.id}
+                  style={[
+                    styles.tab,
+                    selectedProgram === program.id && styles.tabActive,
+                  ]}
+                  onPress={() => setSelectedProgram(program.id)}
+                >
+                  <Text
+                    style={[
+                      styles.tabText,
+                      selectedProgram === program.id && styles.tabTextActive,
+                    ]}
+                  >
+                    {`Day ${index + 1}`}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.noDataText}>
+              No program schedule available for this event.
+            </Text>
+          )}
 
-          <Text style={styles.programTitle}>Program at a Glance</Text>
-          <Text style={styles.programDescription}>
-            {eventData.description ||
-              "Discover key sessions, cultural shows, and networking events over two days."}
-          </Text>
+          {/* Program Details */}
+          {selectedProgram && (
+            <>
+              <Text style={styles.programTitle}>Program at a Glance</Text>
 
-          {/* Speakers, Rules, Schedule */}
-          <Speakers speakers={speakers} />
-          <Rules rules={rules} />
-          <Schedule items={selectedDay === 1 ? scheduleDay1 : scheduleDay2} />
+              {programLoading ? (
+                <ActivityIndicator size="small" color="#EA2934" />
+              ) : (
+                <>
+                  <Text style={styles.programDescription}>
+                    {programDescription || "No description available for this program."}
+                  </Text>
+
+                  {scheduleItems.length > 0 ? (
+                    <Schedule items={scheduleItems} />
+                  ) : (
+                    <Text style={styles.noDataText}>
+                      No schedule found for this program.
+                    </Text>
+                  )}
+
+                  {/* Speakers — handled in component */}
+                  <Speakers speakers={speakers} />
+                </>
+              )}
+            </>
+          )}
+
+          {/* Rules */}
+          {rules.length > 0 && <Rules rules={rules} />}
         </ScrollView>
 
-        {/* Bottom Button */}
+        {/* Bottom Register Button */}
         <View style={styles.bottomButtonContainer}>
           <TouchableOpacity
             style={styles.registerButton}
@@ -261,6 +344,7 @@ export default function EventDetails() {
   );
 }
 
+// ✅ Styles
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#fff" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
@@ -299,10 +383,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginBottom: verticalScale(16),
   },
-  infoRow: { flexDirection: "row", marginBottom: verticalScale(12) },
-  infoContent: { marginLeft: 10 },
-  infoBold: { fontSize: 16, fontWeight: "600" },
-  infoText: { fontSize: 14, color: "#666" },
+  infoRow: { flexDirection: "row", marginBottom: verticalScale(12), alignItems: "center" },
+  infoBold: { fontSize: moderateScale(14), fontWeight: "500", marginLeft: 6 },
   tabContainer: {
     flexDirection: "row",
     marginHorizontal: horizontalScale(16),
@@ -321,6 +403,26 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: "#fff", borderColor: "#EA2934" },
   tabText: { textAlign: "center", fontWeight: "500", color: "#666" },
   tabTextActive: { color: "#EA2934", fontWeight: "700" },
+  programTitle: {
+    fontSize: moderateScale(20),
+    fontWeight: "700",
+    marginBottom: verticalScale(8),
+    paddingHorizontal: horizontalScale(16),
+    paddingVertical: verticalScale(10),
+  },
+  programDescription: {
+    fontSize: moderateScale(14),
+    color: "#444",
+    lineHeight: 20,
+    paddingHorizontal: horizontalScale(16),
+    marginBottom: verticalScale(16),
+  },
+  noDataText: {
+    textAlign: "center",
+    color: "#888",
+    fontStyle: "italic",
+    marginVertical: verticalScale(12),
+  },
   bottomButtonContainer: {
     position: "absolute",
     bottom: 0,
@@ -343,20 +445,6 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontWeight: "700",
   },
-  programTitle: {
-    fontSize: moderateScale(18),
-    fontWeight: "700",
-    marginBottom: verticalScale(8),
-    paddingHorizontal: horizontalScale(16),
-    paddingVertical: verticalScale(16),
-  },
-  programDescription: {
-    fontSize: moderateScale(14),
-    color: "#444",
-    lineHeight: 20,
-    paddingHorizontal: horizontalScale(16),
-    marginBottom: verticalScale(16),
-  },
   bannerWrapper: {
     width: "100%",
     height: "100%",
@@ -365,14 +453,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  coverImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
+  coverImage: { width: "100%", height: "100%", resizeMode: "cover" },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.15)", // subtle dark overlay for readability
+    backgroundColor: "rgba(0,0,0,0.15)",
   },
-  
 });

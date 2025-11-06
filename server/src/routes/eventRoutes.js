@@ -14,7 +14,8 @@ import {
   loadEventsWithAttendees,
   loadUserEvents,
   getProgramSchedule,
-  getDailySchedule
+  getDailySchedule,
+  getProgramSpeakers
 } from "../controllers/eventController.js";
 
 const router = express.Router();
@@ -44,5 +45,5 @@ router.delete("/:eventId/attendees/:userId", removeEventAttendee);
 // program schedule
 router.get("/:eventId/programschedule", getProgramSchedule);
 router.get("/:eventId/programschedule/:programId", getDailySchedule);
-router.get("/:eventId/programschedule/:programId/speakers", getDailySchedule);
+router.get("/:eventId/programschedule/:programId/speakers", getProgramSpeakers);
 export default router;

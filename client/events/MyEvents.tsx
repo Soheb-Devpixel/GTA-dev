@@ -1,61 +1,134 @@
-import ScrollDots from "../components/ui/ScrollDots";
-import EventCard from '@/components/ui/EventCard'
-import EventListItem from '@/components/ui/EventListItem'
-import Headdings from '@/components/ui/headdings'
-import React, { useState } from 'react'
-import { Dimensions, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native'
-import { horizontalScale, verticalScale } from "../theme/Metrics"
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  ScrollView,
+  View,
+  ActivityIndicator,
+  Text,
+  RefreshControl,
+  TouchableOpacity,
+} from "react-native";
+import { useRouter } from "expo-router";
+import { verticalScale } from "../theme/Metrics";
 import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
+import Headdings from "@components/ui/headdings";
+import EventListItem from "@components/ui/EventListItem";
+import { getUpcomingEvents, Event } from "@services/eventServices";
+import { getUserRegisteredEvents } from "@services/userGroups";
 
+interface MyEventsProps {
+  searchText: string;
+}
 
-export default function MyEvents() {
+export default function MyEvents({ searchText }: MyEventsProps) {
+  const router = useRouter();
+  const [upcoming, setUpcoming] = useState<Event[]>([]);
+  const [registered, setRegistered] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const events = [
-    {
-      id: "1",
-      eventName: "World Mega Convention 2025",
-      coverImageUrl: require("@/assets/images/gta1.jpg"),
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      startDate: "2025-12-27",
-      attendeesCount: 150,
-      isSaved: false,
-    },
-    {
-      id: "2",
-      eventName: "Global Innovation Summit 2026",
-      coverImageUrl: require("@/assets/images/gta2.jpeg"),
-      venue: "Tech Park",
-      location: "Bangalore",
-      startDate: "2025-12-28",
-      attendeesCount: 200,
-      isSaved: false,
-    },
-  ];  
+  // 🔹 Replace with actual logged-in user ID
+  const userId = "user1";
 
+  // 🔹 Fetch both registered and upcoming events
+  const loadEvents = async () => {
+    try {
+      const [registeredData, upcomingData] = await Promise.all([
+        getUserRegisteredEvents(userId),
+        getUpcomingEvents(),
+      ]);
+
+      setRegistered(registeredData?.events || []);
+      setUpcoming(upcomingData || []);
+    } catch (err) {
+      console.error("❌ Error loading MyEvents data:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
+
+  // 🔹 Pull-to-refresh
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadEvents();
+  };
+
+  // 🔹 Filter registered events based on parent search text
+  const filteredEvents = useMemo(() => {
+    if (!searchText) return registered;
+    const lower = searchText.toLowerCase();
+    return registered.filter(
+      (e) =>
+        e.eventName?.toLowerCase().includes(lower) ||
+        e.venue?.toLowerCase().includes(lower) 
+    );
+  }, [searchText, registered]);
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#EA2934" />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView>
-      {/* Featured Events Carousel */}
-      <ScrollableEvents
-              events={events}
-              headerTitle="Upcoming Events"
-              headerSubtitle="Checkout the upcoming events"
-            />
-      {/* List Section */}
+    <ScrollView
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+    >
+      {/* 🔹 Show upcoming events only when not searching */}
+      {!searchText && upcoming.length > 0 && (
+        <>
+          <ScrollableEvents
+            events={upcoming}
+            headerTitle="Upcoming Events"
+            headerSubtitle="Checkout what's coming soon"
+          />
+          <SectionSeparator />
+        </>
+      )}
 
-      <SectionSeparator />
-      <Headdings 
-        title="All Events" 
-        subtitle="Based on your locations and interests" 
+      <Headdings
+        title="My Registered Events"
+        subtitle="Events you’ve registered for"
       />
 
-      <View style={{ marginBottom: verticalScale(300) }}>
-        {events.map((event) => (
-          <EventListItem key={event.id} {...event} />
-        ))}
-      </View>
+      {/* 🔹 Empty or filtered results */}
+      {filteredEvents.length === 0 ? (
+        <View style={{ alignItems: "center", marginTop: 50 }}>
+          <Text style={{ color: "#777", fontSize: 15 }}>
+            {searchText
+              ? `No results found for “${searchText}”.`
+              : "You haven’t registered for any events yet."}
+          </Text>
+        </View>
+      ) : (
+        <View style={{ marginBottom: verticalScale(300) }}>
+          {filteredEvents.map((event) => (
+            <TouchableOpacity
+              key={event.id}
+              onPress={() =>
+                router.push({
+                  pathname: "/event-details/[id]",
+                  params: {
+                    id: event.id ?? "",
+                    event: JSON.stringify(event),
+                  },
+                })
+              }
+            >
+              <EventListItem {...event} />
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
     </ScrollView>
-  )
+  );
 }

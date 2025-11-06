@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import {
   ScrollView,
   TouchableOpacity,
@@ -12,21 +12,25 @@ import ScrollableEvents from "@components/ui/ScrollableEvents";
 import SectionSeparator from "@components/ui/SectionSeparator";
 import Headdings from "@components/ui/headdings";
 import EventListItem from "@components/ui/EventListItem";
-import { fetchEvents, Event } from "@services/eventServices";
+import { fetchEvents, getUpcomingEvents, Event } from "@services/eventServices";
 import { useRouter } from "expo-router";
 
-export default function Explore() {
+export default function Explore({ searchText }: { searchText: string }) {
   const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
+  const [upcoming, setUpcoming] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // 🔹 Fetch all events from backend
+  // 🔹 Fetch events
   const loadEvents = async () => {
     try {
-      const data = await fetchEvents();
-      setEvents(data);
-      console.log("✅ Events loaded:", events);
+      const [allData, upcomingData] = await Promise.all([
+        fetchEvents(),
+        getUpcomingEvents(),
+      ]);
+      setEvents(allData);
+      setUpcoming(upcomingData);
     } catch (err) {
       console.error("❌ Error loading events:", err);
     } finally {
@@ -39,11 +43,22 @@ export default function Explore() {
     loadEvents();
   }, []);
 
-  // 🔹 Pull-to-refresh handler
+  // 🔹 Pull-to-refresh
   const onRefresh = async () => {
     setRefreshing(true);
     await loadEvents();
   };
+
+  // 🔹 Filter events based on search text
+  const filteredEvents = useMemo(() => {
+    if (!searchText) return events;
+    const lower = searchText.toLowerCase();
+    return events.filter(
+      (e) =>
+        e.eventName?.toLowerCase().includes(lower) ||
+        e.venue?.toLowerCase().includes(lower)
+    );
+  }, [searchText, events]);
 
   if (loading) {
     return (
@@ -59,33 +74,29 @@ export default function Explore() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      {/* Featured Carousel */}
-      {events.length > 0 && (
-        <ScrollableEvents
-          events={events.slice(0, 5)} // top 3 events for carousel
-          headerTitle="Recommended Events"
-          headerSubtitle="Based on your locations and interests"
-        />
+      {/* 🔹 Show upcoming events carousel only when no search is active */}
+      {!searchText && upcoming.length > 0 && (
+        <>
+          <ScrollableEvents
+            events={upcoming}
+            headerTitle="Recommended Events"
+            headerSubtitle="Based on your locations and interests"
+          />
+          <SectionSeparator />
+        </>
       )}
 
-      <SectionSeparator />
+      <Headdings title="All Events" subtitle="Explore all available events" />
 
-      {/* List Section */}
-      <Headdings
-        title="All Events"
-        subtitle="Explore all available events"
-      />
-
-      {/* Empty State */}
-      {events.length === 0 ? (
+      {filteredEvents.length === 0 ? (
         <View style={{ alignItems: "center", marginTop: 50 }}>
           <Text style={{ color: "#777", fontSize: 15 }}>
-            No events available right now.
+            No events found for “{searchText}”.
           </Text>
         </View>
       ) : (
         <View style={{ marginBottom: verticalScale(300) }}>
-          {events.map((event) => (
+          {filteredEvents.map((event) => (
             <TouchableOpacity
               key={event.id || event.eventName}
               onPress={() =>

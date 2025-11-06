@@ -20,7 +20,7 @@ export default function Rules({ rules }: { rules: string[] }) {
 
 const styles = StyleSheet.create({
   container: { paddingHorizontal: horizontalScale(16), paddingVertical: verticalScale(16) },
-  sectionTitle: { fontSize: moderateScale(18), fontWeight: "700", marginBottom: verticalScale(16) },
+  sectionTitle: { fontSize: moderateScale(20), fontWeight: "700", marginBottom: verticalScale(16) },
   ruleRow: { flexDirection: "row", alignItems: "flex-start", marginBottom: verticalScale(12) },
   bullet: { marginTop: 6, marginRight: horizontalScale(10) },
   ruleText: { flex: 1, fontSize: moderateScale(14), color: "#333", lineHeight: 20 },

@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
     paddingVertical: verticalScale(16),
   },
   sectionTitle: {
-    fontSize: moderateScale(18),
+    fontSize: moderateScale(20),
     fontWeight: "700",
     marginBottom: verticalScale(16),
   },

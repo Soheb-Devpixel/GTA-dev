@@ -1,40 +1,16 @@
 import React from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { horizontalScale, moderateScale, verticalScale } from "../theme/Metrics";
-import UpcomingEvents from "../components/ui/UpcomingEvents";
 import FavouriteGroups from "./FavouriteGroups";
 import TrendingPosts from "./TrendingPosts";
 import OngoingInitiatives from "./OngoingInitiatives";
 import SectionSeparator from "../components/ui/SectionSeparator";
 import Header from "@components/ui/Header";
-import ScrollableEvents from "@components/ui/ScrollableEvents";
-
+import UpcomingSection  from "./UpcomingSection";
 
 
 export default function Index() {
-  const events = [
-    {
-      id: "1",
-      eventName: "World Mega Convention 2025",
-      coverImageUrl: require("@/assets/images/gta1.jpg"),
-      venue: "Akshaya Convention",
-      location: "Hyderabad",
-      startDate: "2025-12-27",
-      attendeesCount: 150,
-      isSaved: false,
-    },
-    {
-      id: "2",
-      eventName: "Global Innovation Summit 2026",
-      coverImageUrl: require("@/assets/images/gta2.jpeg"),
-      venue: "Tech Park",
-      location: "Bangalore",
-      startDate: "2025-12-28",
-      attendeesCount: 200,
-      isSaved: false,
-    },
-  ];  
-
+    
 
 const trendingPosts = [
   {
@@ -108,35 +84,18 @@ const trendingPosts = [
 
      <Header />
 
-
-     <ScrollableEvents
-             events={events}
-             headerTitle="Upcoming Events"
-             headerSubtitle="Checkout the upcoming events"
-           />
-
+     <UpcomingSection/>
 
      <SectionSeparator />
 
-
-     {/* Favourite Groups */}
      <FavouriteGroups />
 
-
      <SectionSeparator />
 
-
-<TrendingPosts
-  posts={trendingPosts}
-  onPressViewAll={() => console.log("View All Trending tapped")}
-/>
-
-
-
-
-
-
-
+    <TrendingPosts
+      posts={trendingPosts}
+      onPressViewAll={() => console.log("View All Trending tapped")}
+    />
 
      <SectionSeparator />
 
