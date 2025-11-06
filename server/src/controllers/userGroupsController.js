@@ -396,3 +396,101 @@ export const getNotJoinedGroups = async (req, res) => {
   }
 };
 
+
+export const getRegisteredEvents = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // 1️⃣ Query all events where isregistered == true
+    const registeredSnap = await db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Events")
+      .where("isregistered", "==", true)
+      .get();
+
+    // 2️⃣ Handle empty result
+    if (registeredSnap.empty) {
+      return res.status(200).json({ count: 0, events: [] });
+    }
+
+    // 3️⃣ Build document references for main Events collection
+    const eventRefs = registeredSnap.docs.map((doc) =>
+      db.collection("Events").doc(doc.id)
+    );
+
+    // 4️⃣ Fetch all event documents in one RPC call
+    const eventDocs = await db.getAll(...eventRefs);
+
+    // 5️⃣ Filter valid docs and merge data
+    const events = eventDocs
+      .filter((d) => d.exists)
+      .map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+
+    // 6️⃣ Send response
+    return res.status(200).json({
+      count: events.length,
+      events,
+    });
+  } catch (err) {
+    console.error("getRegisteredEvents error:", err);
+    return res
+      .status(500)
+      .json({ message: "Internal Server Error", error: err.message });
+  }
+};
+
+
+// ✅ Get events where issaved == true
+export const getUserSavedEvents = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // 1️⃣ Fetch saved event references from the user's subcollection
+    const savedSnap = await db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Events")
+      .where("issaved", "==", true)
+      .get();
+
+    if (savedSnap.empty) {
+      return res.status(200).json({ count: 0, events: [] });
+    }
+
+    // 2️⃣ Build document references for all matching Events
+    const eventRefs = savedSnap.docs.map((doc) =>
+      db.collection("Events").doc(doc.id)
+    );
+
+    // 3️⃣ Fetch all documents in one RPC call (super fast)
+    const eventDocs = await db.getAll(...eventRefs);
+
+    // 4️⃣ Extract valid docs
+    const events = eventDocs
+      .filter((d) => d.exists)
+      .map((d) => ({
+        id: d.id,
+        ...d.data(),
+      }));
+
+    // 5️⃣ Respond with data
+    return res.status(200).json({
+      count: events.length,
+      events,
+    });
+  } catch (err) {
+    console.error("🔥 getUserSavedEvents error:", err);
+    return res
+      .status(500)
+      .json({ message: "Internal Server Error", error: err.message });
+  }
+};
+
+
+
+
+

@@ -10,7 +10,10 @@ import {
   addUserRequestedGroups,
   getUserGroups,
   getRequestedGroups,
-  getNotJoinedGroups
+  getNotJoinedGroups,
+  getUserSavedEvents,
+  getRegisteredEvents
+
 } from "../controllers/userGroupsController.js";
 
 const router = express.Router();
@@ -25,10 +28,15 @@ router.get("/:userId",getUserGroups)
 router.post("/userRequestsLoad", addUserRequestedGroups)
 router.post("/userGroupsLoad", addMultipleUsersGroups)
 // router.get("/:userId", getGroupsByUser);
-router.get("/:userId/:groupId", getSingleUserGroup);
+// router.get("/:userId/Groups/:groupId", getSingleUserGroup);
 router.post("/:userId", addGroupForUser);
 router.put("/:userId/:groupId", updateUserGroup);
 router.delete("/:userId/:groupId", deleteUserGroup);
+
+
+//GET User Events
+router.get("/:userId/getmyevents", getRegisteredEvents);
+router.get("/:userId/getsavedevents",getUserSavedEvents);
 
 
 
