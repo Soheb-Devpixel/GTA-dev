@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: verticalScale(12),
-    height: verticalScale(212),
+    height: verticalScale(250),
   },
   title: {
     fontSize: moderateScale(24),

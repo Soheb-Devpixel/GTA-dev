@@ -9,6 +9,7 @@ import { verticalScale, horizontalScale } from "@/theme/Metrics";
 import { useRouter } from "expo-router";
 import { fetchGroupDetailsById, joinPublicGroup } from "@/services/groupServices";
 import { useAuth } from "@/contexts/AuthContext";
+import JoinStatusModal from "@components/ui/JoinStatusModal";
 
 export default function PublicGroupJoin({ groupId }: { groupId: string }) {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function PublicGroupJoin({ groupId }: { groupId: string }) {
   const [loading, setLoading] = useState(true);
   const [joining, setJoining] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showModal, setShowModal] = useState(false);
 
   // ✅ Fetch group info
   useEffect(() => {
@@ -62,34 +64,58 @@ export default function PublicGroupJoin({ groupId }: { groupId: string }) {
   } = groupData;
 
   // ✅ When Join button is pressed
+  // const handleJoinPress = async () => {
+  //   if (!user) {
+  //     setShowLoginModal(true);
+  //     return;
+  //   }
+
+  //   try {
+  //     setJoining(true);
+  //     // 🚀 Call backend to insert join record
+  //     const response = await joinPublicGroup(user.uid, groupId);
+
+  //     if (response.success) {
+  //       Alert.alert("✅ Success", "You have successfully joined the group!");
+  //       // ✅ Redirect only after successful insert
+  //       router.replace({
+  //         pathname: "../group_screens/[group]",
+  //         params: { groupId },
+  //       });
+  //     } else {
+  //       Alert.alert("Error", response.message || "Failed to join group");
+  //     }
+  //   } catch (error) {
+  //     console.error("❌ Error joining group:", error);
+  //     Alert.alert("Error", "Something went wrong. Please try again later.");
+  //   } finally {
+  //     setJoining(false);
+  //   }
+  // };
   const handleJoinPress = async () => {
-    if (!user) {
-      setShowLoginModal(true);
-      return;
-    }
+  if (!user) {
+    setShowLoginModal(true);
+    return;
+  }
 
-    try {
-      setJoining(true);
-      // 🚀 Call backend to insert join record
-      const response = await joinPublicGroup(user.uid, groupId);
+  try {
+    setJoining(true);
+    const response = await joinPublicGroup(user.uid, groupId);
 
-      if (response.success) {
-        Alert.alert("✅ Success", "You have successfully joined the group!");
-        // ✅ Redirect only after successful insert
-        router.replace({
-          pathname: "../group_screens/[group]",
-          params: { groupId },
-        });
-      } else {
-        Alert.alert("Error", response.message || "Failed to join group");
-      }
-    } catch (error) {
-      console.error("❌ Error joining group:", error);
-      Alert.alert("Error", "Something went wrong. Please try again later.");
-    } finally {
-      setJoining(false);
+    if (response.success) {
+      // ✅ show success modal instead of alert
+      setShowModal(true);
+    } else {
+      Alert.alert("Error", response.message || "Failed to join group");
     }
-  };
+  } catch (error) {
+    console.error("❌ Error joining group:", error);
+    Alert.alert("Error", "Something went wrong. Please try again later.");
+  } finally {
+    setJoining(false);
+  }
+};
+
 
   return (
     <View style={styles.container}>
@@ -121,6 +147,18 @@ export default function PublicGroupJoin({ groupId }: { groupId: string }) {
       <LoginPromptModal
         visible={showLoginModal}
         onClose={() => setShowLoginModal(false)}
+      />
+      <JoinStatusModal
+        visible={showModal}
+        type="joined"  // ✅ uses the Welcome! variant
+        groupName={groupData?.groupName}
+        onClose={() => {
+          setShowModal(false);
+          router.replace({
+          pathname: "../group_screens/[group]",
+          params: { groupId },
+          });
+        }}
       />
     </View>
   );
