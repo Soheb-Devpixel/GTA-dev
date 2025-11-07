@@ -625,6 +625,113 @@ export const getFavoriteStatus = async (req, res) => {
 };
 
 
+export const saveUserEvent = async (req, res) => {
+  const { userId, eventId } = req.params;
+
+  if (!userId || !eventId) {
+    return res.status(400).json({ message: "Missing userId or eventId" });
+  }
+
+  try {
+    const eventRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Events")
+      .doc(eventId);
+
+    await eventRef.set(
+      {
+        issaved: true,
+      },
+      { merge: true } // ✅ ensures we don't overwrite other fields
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `Event '${eventId}' marked as saved for user '${userId}'.`,
+    });
+  } catch (error) {
+    console.error("❌ Error saving user event:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+/**
+ * ✅ DELETE /:userId/Events/:eventId
+ * Deletes the specific event document
+ */
+export const deleteUserEvent = async (req, res) => {
+  const { userId, eventId } = req.params;
+
+  if (!userId || !eventId) {
+    return res.status(400).json({ message: "Missing userId or eventId" });
+  }
+
+  try {
+    const eventRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Events")
+      .doc(eventId);
+
+    const docSnap = await eventRef.get();
+    if (!docSnap.exists) {
+      return res.status(404).json({ message: "Event not found." });
+    }
+
+    await eventRef.delete();
+
+    return res.status(200).json({
+      success: true,
+      message: `Event '${eventId}' deleted successfully for user '${userId}'.`,
+    });
+  } catch (error) {
+    console.error("❌ Error deleting user event:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+export const getUserEventFlags = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    // 1️⃣ Fetch user's event subcollection
+    const eventsSnap = await db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Events")
+      .get();
+
+    if (eventsSnap.empty) {
+      return res.status(200).json({
+        count: 0,
+        events: [],
+      });
+    }
+
+    // 2️⃣ Map docs into structured array
+    const events = eventsSnap.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        eventId: doc.id,
+        isSaved: data.issaved === true,
+        isRegistered: data.isregistered === true,
+      };
+    });
+
+    // 3️⃣ Respond with clean, consistent structure
+    return res.status(200).json({
+      count: events.length,
+      events,
+    });
+  } catch (err) {
+    console.error("🔥 getUserEventFlags error:", err);
+    return res.status(500).json({
+      message: "Internal Server Error",
+      error: err.message,
+    });
+  }
+};
+
 
 
 

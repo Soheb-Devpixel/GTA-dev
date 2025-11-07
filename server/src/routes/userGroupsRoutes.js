@@ -15,6 +15,9 @@ import {
   getRegisteredEvents,
   toggleFavoriteGroup,
   getFavoriteStatus,
+  getUserEventFlags,
+  saveUserEvent,
+  deleteUserEvent
 
 } from "../controllers/userGroupsController.js";
 
@@ -39,6 +42,15 @@ router.delete("/:userId/:groupId", deleteUserGroup);
 //GET User Events
 router.get("/:userId/getmyevents", getRegisteredEvents);
 router.get("/:userId/getsavedevents",getUserSavedEvents);
+router.get("/:userId/Events/getusereventflags",  getUserEventFlags);
+
+
+//POST User saved events
+router.post("/:userId/Events/:eventId",saveUserEvent);
+
+//Delete User saved events
+router.delete("/:userId/Events/:eventId",deleteUserEvent);
+
 router.get("/:userId/:groupId/favorite", getFavoriteStatus);
 router.patch("/:userId/:groupId/favorite", toggleFavoriteGroup);
 

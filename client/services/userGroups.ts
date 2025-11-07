@@ -64,3 +64,26 @@ export const getUserSavedEvents = async(
  const response = await apiClient.get(`/userGroups/${userId}/getsavedevents`);
  return response.data;
 }
+
+
+export const getUserSavedEventIds = async(
+  userId: string
+)=>{
+  const response = await apiClient.get(`/userGroups/${userId}/Events/getusereventflags`);
+  return response.data;
+}
+
+export const saveUserEvent = async(
+  userId: string,
+  eventId: string
+) => {
+  const response = await apiClient.post(`/userGroups/${userId}/Events/${eventId}`);
+} 
+
+export const deleteUserSavedEvent = async(
+  userId: string,
+  eventId: string
+) => {
+  const response = await apiClient.delete(`/userGroups/${userId}/Events/${eventId}`);
+
+}

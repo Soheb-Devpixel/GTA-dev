@@ -28,6 +28,8 @@ export default function EventListItem({
   startDate,
   attendeesCount = 0,
   isSaved = false,
+  city,
+  endDate,
 }: EventListItemProps) {
   const router = useRouter();
 
@@ -45,15 +47,46 @@ export default function EventListItem({
     return null;
   };
 
-  // ✅ Format readable date
-  const formatDate = (value?: any): string => {
-    const date = toDate(value);
-    if (!date || isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("en-US", {
+  const formatDateRange = (startDate?: any, endDate?: any): string => {
+    const start = toDate(startDate);
+    const end = toDate(endDate);
+    if (!start && !end) return "TBD";
+    if (!end || !start)
+      return (
+        start?.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        }) || "TBD"
+      );
+    if (
+      start.getFullYear() === end.getFullYear() &&
+      start.getMonth() === end.getMonth() &&
+      start.getDate() === end.getDate()
+    ) {
+      return `${start.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })}`;
+    }
+    if (
+      start.getFullYear() === end.getFullYear() &&
+      start.getMonth() === end.getMonth()
+    ) {
+      return `${start.toLocaleDateString("en-US", {
+        month: "short",
+      })} ${start.getDate()} to ${end.getDate()}, ${start.getFullYear()}`;
+    }
+    return `${start.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
       year: "numeric",
-    });
+    })} – ${end.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })}`;
   };
 
   const handlePress = () => {
@@ -87,38 +120,36 @@ export default function EventListItem({
             )
           ) : (
             <View style={styles.iconWrapper}>
-              <MaterialIcons
-                name="event"
-                size={moderateScale(28)}
-                color="#EA2934"
-              />
+              <MaterialIcons name="event" size={moderateScale(28)} color="#EA2934" />
             </View>
           )}
 
           {/* Middle Details */}
           <View style={styles.details}>
             <Text style={styles.title}>{eventName}</Text>
-            <Text style={styles.datetime}>{formatDate(startDate)}</Text>
-            <Text style={styles.venue}>{venue}</Text>
-          </View>
 
-          {/* Right Side */}
-          <View style={styles.right}>
-            <View style={styles.attendees}>
+            {/* ✅ Date row with calendar icon */}
+            <View style={styles.dateRow}>
               <MaterialIcons
-                name="people"
-                size={moderateScale(16)}
+                name="calendar-today"
+                size={moderateScale(18)}
                 color="#757575"
+                style={{ marginRight: horizontalScale(4) }}
               />
-              <Text style={styles.attendeeText}>{attendeesCount}</Text>
+              <Text style={styles.datetime}>{formatDateRange(startDate, endDate)}</Text>
             </View>
-            {isSaved && (
+
+            {/* ✅ City row with location icon */}
+            <View style={styles.locationRow}>
+              
               <MaterialIcons
-                name="bookmark"
+                name="location-on"
                 size={moderateScale(20)}
-                color="#EA2934"
+                color="#757575"
+                style={{ marginRight: horizontalScale(4) }}
               />
-            )}
+              <Text style={styles.venue}>{city || "Location TBD"}</Text>
+            </View>
           </View>
         </View>
 
@@ -162,29 +193,25 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: "#1C1B1F",
   },
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: verticalScale(4),
+  },
   datetime: {
     fontSize: moderateScale(13),
     color: "#757575",
-    marginTop: verticalScale(2),
+    fontWeight: "500",
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: verticalScale(4),
   },
   venue: {
     fontSize: moderateScale(13),
     color: "#757575",
-    marginTop: verticalScale(2),
-  },
-  right: {
-    alignItems: "flex-end",
-    justifyContent: "center",
-  },
-  attendees: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: verticalScale(4),
-  },
-  attendeeText: {
-    fontSize: moderateScale(12),
-    marginLeft: horizontalScale(4),
-    color: "#757575",
+    fontWeight: "500",
   },
   divider: {
     height: 1,

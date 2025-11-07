@@ -90,19 +90,25 @@ export default function EventImageCard({ event, onBookmarkToggle }: EventImageCa
           </View>
 
           {/* Bookmark / Registered */}
-          <TouchableOpacity
-            onPress={() => onBookmarkToggle && onBookmarkToggle(safeId)}
-            style={styles.iconBtn}
-            activeOpacity={0.7}
-          >
-            {isRegistered ? (
+          {isRegistered ? (
+            // ✅ Registered → non-touchable
+            <View style={styles.iconBtn}>
               <MaterialIcons name="check-circle" size={moderateScale(24)} color="#EA2934" />
-            ) : isSaved ? (
-              <MaterialIcons name="bookmark" size={moderateScale(24)} color="#EA2934" />
-            ) : (
-              <MaterialIcons name="bookmark-border" size={moderateScale(24)} />
-            )}
-          </TouchableOpacity>
+            </View>
+          ) : (
+            // ✅ Saved / Unsaved → touchable toggle
+            <TouchableOpacity
+              onPress={() => onBookmarkToggle && onBookmarkToggle(safeId)}
+              style={styles.iconBtn}
+              activeOpacity={0.7}
+            >
+              {isSaved ? (
+                <MaterialIcons name="bookmark" size={moderateScale(24)} color="#EA2934" />
+              ) : (
+                <MaterialIcons name="bookmark-border" size={moderateScale(24)} />
+              )}
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 

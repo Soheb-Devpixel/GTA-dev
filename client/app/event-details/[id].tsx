@@ -13,6 +13,15 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
+import { Image } from "expo-image";
+import { useAuth } from "@/contexts/AuthContext";
+import LoginPromptModal from "@/components/ui/LoginPromptModal";
+import {
+  saveUserEvent,
+  deleteUserSavedEvent,
+  getUserSavedEventIds,
+} from "@services/userGroups";
+
 import PeopleAttending from "./Components/PeopleAttending";
 import Speakers from "./Components/Speakers";
 import Rules from "./Components/Rules";
@@ -25,9 +34,10 @@ import {
   fetchProgramSpeakers,
   Event,
 } from "@/services/eventServices";
-import { Image } from "expo-image";
 
+//
 // ✅ Helper Functions
+//
 const toDate = (value?: any): Date | undefined => {
   if (!value) return undefined;
   if (value instanceof Date) return value;
@@ -67,7 +77,7 @@ const formatDateRange = (startDate?: any, endDate?: any): string => {
   ) {
     return `${start.toLocaleDateString("en-US", {
       month: "short",
-    })} ${start.getDate()}–${end.getDate()}, ${start.getFullYear()}`;
+    })} ${start.getDate()} to ${end.getDate()}, ${start.getFullYear()}`;
   }
   return `${start.toLocaleDateString("en-US", {
     month: "short",
@@ -80,17 +90,21 @@ const formatDateRange = (startDate?: any, endDate?: any): string => {
   })}`;
 };
 
+//
+// ✅ Main Component
+//
 export default function EventDetails() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const statusBarHeight =
-    Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
-  const topPadding = Math.max(insets.top, statusBarHeight, 24);
+  const { user } = useAuth();
 
   const [eventData, setEventData] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
   const [isRegistered, setIsRegistered] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
   const [programs, setPrograms] = useState<any[]>([]);
   const [selectedProgram, setSelectedProgram] = useState<string | null>(null);
   const [scheduleItems, setScheduleItems] = useState<any[]>([]);
@@ -98,15 +112,38 @@ export default function EventDetails() {
   const [speakers, setSpeakers] = useState<any[]>([]);
   const [programLoading, setProgramLoading] = useState(false);
 
-  // ✅ Fetch main event info
+  const statusBarHeight =
+    Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
+  const topPadding = Math.max(insets.top, statusBarHeight, 24);
+
+  //
+  // ✅ Fetch event + bookmark flags
+  //
   useEffect(() => {
     const loadEvent = async () => {
       try {
         if (!id) return;
+
+        // Fetch event
         const data = await fetchEventById(id as string);
         setEventData(data);
 
-        // ✅ Try fetching all programs — handle missing Program Schedule gracefully
+        // Fetch user's flags (save/register) if logged in
+        if (user) {
+          const response = await getUserSavedEventIds(user.uid);
+          const userFlags = Array.isArray(response?.events) ? response.events : [];
+          const match = userFlags.find((f: any) => f.eventId === id);
+
+          if (match) {
+            setIsSaved(match.isSaved || false);
+            setIsRegistered(match.isRegistered || false);
+          } else {
+            setIsSaved(false);
+            setIsRegistered(false);
+          }
+        }
+
+        // Try fetching program schedule
         try {
           const programsData = await fetchProgramSchedule(id as string);
           if (Array.isArray(programsData) && programsData.length > 0) {
@@ -127,10 +164,40 @@ export default function EventDetails() {
         setLoading(false);
       }
     };
-    loadEvent();
-  }, [id]);
 
-  // ✅ Fetch selected program details (schedule + speakers)
+    loadEvent();
+  }, [id, user]);
+
+  //
+  // ✅ Toggle bookmark (same behavior as ScrollableEvents)
+  //
+  const handleToggleBookmark = async () => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
+
+    if (isRegistered) return; // ⛔ skip toggle if registered
+
+    const userId = user.uid;
+    setIsSaved((prev) => !prev); // Optimistic toggle
+
+    try {
+      if (isSaved) {
+        await deleteUserSavedEvent(userId, id as string);
+      } else {
+        await saveUserEvent(userId, id as string);
+      }
+    } catch (err) {
+      console.error("❌ Bookmark toggle failed:", err);
+      // Rollback
+      setIsSaved((prev) => !prev);
+    }
+  };
+
+  //
+  // ✅ Fetch program schedule + speakers
+  //
   useEffect(() => {
     const loadProgramData = async () => {
       if (!id || !selectedProgram) return;
@@ -140,46 +207,24 @@ export default function EventDetails() {
         const dailyData = await fetchDailySchedule(id as string, selectedProgram);
         setProgramDescription(dailyData?.Description || "");
 
-        // ✅ Parse schedule string safely
-        if (typeof dailyData?.Schedule === "string" && dailyData.Schedule.trim() !== "") {
-          try {
-            const rawEntries: string[] = dailyData.Schedule
-              .split(/\s(?=\d{1,2}:\d{2}\s?(?:AM|PM))/i)
-              .map((e: string) => e.trim())
-              .filter((e: string) => e.length > 0);
-
-            const formatted: { time: string; title: string }[] = rawEntries.map(
-              (entry: string) => {
-                const parts = entry.split("|");
-                const time = parts[0]?.trim() || "";
-                const title = parts.slice(1).join(" ").trim() || "";
-                return { time, title };
-              }
-            );
-            setScheduleItems(formatted);
-          } catch (err) {
-            console.warn("⚠️ Schedule parsing failed:", err);
-            setScheduleItems([]);
-          }
+        if (
+          typeof dailyData?.Schedule === "string" &&
+          dailyData.Schedule.trim() !== ""
+        ) {
+          const formatted = dailyData.Schedule.split(/\s(?=\d{1,2}:\d{2}\s?(?:AM|PM))/i)
+            .map((entry: string) => {
+              const parts = entry.split("|");
+              const time = parts[0]?.trim() || "";
+              const title = parts.slice(1).join(" ").trim() || "";
+              return { time, title };
+            });
+          setScheduleItems(formatted);
         } else {
           setScheduleItems([]);
         }
 
-        // ✅ Fetch speakers (safe fallback)
-        try {
-          const speakersData = await fetchProgramSpeakers(
-            id as string,
-            selectedProgram
-          );
-          if (Array.isArray(speakersData) && speakersData.length > 0) {
-            setSpeakers(speakersData);
-          } else {
-            setSpeakers([]);
-          }
-        } catch {
-          console.warn("⚠️ No speakers found for this program.");
-          setSpeakers([]);
-        }
+        const speakersData = await fetchProgramSpeakers(id as string, selectedProgram);
+        setSpeakers(Array.isArray(speakersData) ? speakersData : []);
       } catch (err) {
         console.error("Error loading program details:", err);
         setProgramDescription("");
@@ -193,7 +238,9 @@ export default function EventDetails() {
     loadProgramData();
   }, [id, selectedProgram]);
 
-  // ✅ Loading state
+  //
+  // ✅ Loading or Not Found
+  //
   if (loading) {
     return (
       <View style={[styles.centered, { paddingTop: topPadding }]}>
@@ -202,7 +249,6 @@ export default function EventDetails() {
     );
   }
 
-  // ✅ Not found
   if (!eventData) {
     return (
       <View style={[styles.centered, { paddingTop: topPadding }]}>
@@ -216,6 +262,9 @@ export default function EventDetails() {
       ? eventData.rules.split(/\r?\n/).filter((line) => line.trim() !== "")
       : [];
 
+  //
+  // ✅ Render
+  //
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
@@ -225,23 +274,42 @@ export default function EventDetails() {
           <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
             <MaterialIcons name="chevron-left" size={36} color="#000" />
           </TouchableOpacity>
+
           <Text style={styles.headerTitle} numberOfLines={1}>
             {eventData.eventName || "Event"}
           </Text>
+
           <View style={styles.headerActions}>
-            <TouchableOpacity>
-              <MaterialIcons name="bookmark-border" size={24} color="#FFD700" />
+            <TouchableOpacity onPress={handleToggleBookmark} disabled={isRegistered}>
+              <MaterialIcons
+                name={
+                  isRegistered
+                    ? "check-circle"
+                    : isSaved
+                    ? "bookmark"
+                    : "bookmark-border"
+                }
+                size={26}
+                color={isRegistered ? "#EA2934" : "#FFD700"}
+              />
             </TouchableOpacity>
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        {/* Main ScrollView */}
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: 120 }}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Banner */}
           <View style={styles.eventBanner}>
             {eventData.coverImageUrl ? (
               <View style={styles.bannerWrapper}>
                 <View style={styles.overlay} />
-                <Image source={{ uri: eventData.coverImageUrl }} style={styles.coverImage} />
+                <Image
+                  source={{ uri: eventData.coverImageUrl }}
+                  style={styles.coverImage}
+                />
               </View>
             ) : (
               <MaterialIcons name="event" size={60} color="#EA2934" />
@@ -252,22 +320,27 @@ export default function EventDetails() {
           <View style={styles.detailsSection}>
             <Text style={styles.sectionTitle}>Details</Text>
             <View style={styles.infoRow}>
-              <MaterialIcons name="calendar-today" size={20} color="#000" />
+              <MaterialIcons name="calendar-today" size={30} color="#000" />
               <Text style={styles.infoBold}>
                 {formatDateRange(eventData.startDate, eventData.endDate)}
               </Text>
             </View>
             <View style={styles.infoRow}>
-              <MaterialIcons name="location-on" size={20} color="#000" />
-              <Text style={styles.infoBold}>{eventData.venue || "Venue TBD"}</Text>
+              <MaterialIcons name="location-on" size={30} color="#000" />
+              <View style={styles.addressstyle}>
+                <Text style={styles.infoBold}>{eventData.city}</Text>
+                <Text style={styles.infobold1}>
+                  {eventData.venue || "Venue TBD"}
+                </Text>
+              </View>
             </View>
           </View>
 
           {/* Attendees */}
-          <PeopleAttending eventId={id as string} onViewAll={() => console.log("View attendees")} />
+          <PeopleAttending eventId={id as string} />
           <SectionSeparator />
 
-          {/* Program Tabs or No Program */}
+          {/* Program Tabs */}
           {programs.length > 0 ? (
             <View style={styles.tabContainer}>
               {programs.map((program, index) => (
@@ -306,9 +379,9 @@ export default function EventDetails() {
               ) : (
                 <>
                   <Text style={styles.programDescription}>
-                    {programDescription || "No description available for this program."}
+                    {programDescription ||
+                      "No description available for this program."}
                   </Text>
-
                   {scheduleItems.length > 0 ? (
                     <Schedule items={scheduleItems} />
                   ) : (
@@ -316,8 +389,6 @@ export default function EventDetails() {
                       No schedule found for this program.
                     </Text>
                   )}
-
-                  {/* Speakers — handled in component */}
                   <Speakers speakers={speakers} />
                 </>
               )}
@@ -340,9 +411,17 @@ export default function EventDetails() {
           </TouchableOpacity>
         </View>
       </View>
+
+      <LoginPromptModal
+        visible={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+      />
     </>
   );
 }
+
+
+
 
 // ✅ Styles
 const styles = StyleSheet.create({
@@ -384,7 +463,7 @@ const styles = StyleSheet.create({
     marginBottom: verticalScale(16),
   },
   infoRow: { flexDirection: "row", marginBottom: verticalScale(12), alignItems: "center" },
-  infoBold: { fontSize: moderateScale(14), fontWeight: "500", marginLeft: 6 },
+  infoBold: { fontSize: moderateScale(16), fontWeight: "700", marginHorizontal : horizontalScale(14),},
   tabContainer: {
     flexDirection: "row",
     marginHorizontal: horizontalScale(16),
@@ -458,4 +537,13 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.15)",
   },
+  addressstyle :{
+    display : "flex",
+    flexDirection:"column"
+  },
+  infobold1 :{
+    fontSize: moderateScale(12),
+     fontWeight: "400", 
+     marginHorizontal : horizontalScale(14),
+  }
 });

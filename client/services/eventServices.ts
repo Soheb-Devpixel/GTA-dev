@@ -21,6 +21,7 @@ export interface Event {
   status?: string;
   visibility?: string;
   rules?: string;
+  city?:string;
 }
 
 export interface Attendee {

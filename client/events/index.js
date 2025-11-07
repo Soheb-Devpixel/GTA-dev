@@ -1,9 +1,6 @@
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import {
-  horizontalScale,
-  verticalScale,
-} from "../theme/Metrics";
+
 
 import Explore from "@/events/Explore";
 import MyEvents from "@/events/MyEvents";

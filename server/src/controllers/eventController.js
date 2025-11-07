@@ -110,6 +110,7 @@ export const getUpcomingEvents = async (req, res) => {
           status: data.status || "",
           visibility: data.visibility || "",
           rules: data.rules || "",
+          city: data.city,
         };
       })
       .filter(Boolean)

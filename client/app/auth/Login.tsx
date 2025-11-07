@@ -48,9 +48,13 @@ export default function Login() {
       const user = userCredential.user;
       console.log("Logged in user:", user);
 
-      router.push("/(tabs)");
+      if (router.canGoBack()) {
+        router.back();  // 👈 goes back to the previous screen
+      } else {
+        router.replace("/(tabs)"); // fallback if no previous route exists
+      }
     } catch (error: any) {
-      console.error("Login Error:", error);
+
       let message = "Something went wrong.";
       if (error.code === "auth/user-not-found") message = "No user found with this email.";
       else if (error.code === "auth/wrong-password") message = "Incorrect password.";

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,28 +8,30 @@ import {
   TouchableOpacity,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native"; // ✅ to re-run on focus
 import ScrollDots from "./ScrollDots";
-import EventImageCard, { Event as BaseEvent } from "./EventImageCard"; // ✅ import Event type from same folder
+import EventImageCard, { Event as BaseEvent } from "./EventImageCard";
 import {
   horizontalScale,
   moderateScale,
   verticalScale,
 } from "../../theme/Metrics";
 import { useRouter } from "expo-router";
+import { useAuth } from "@/contexts/AuthContext";
+import LoginPromptModal from "@/components/ui/LoginPromptModal";
+import {
+  saveUserEvent,
+  deleteUserSavedEvent,
+  getUserSavedEventIds,
+} from "@services/userGroups";
 
 const { width } = Dimensions.get("window");
 
-//
-// 🧩 Local Event Interface (matches backend + UI flags)
-//
 export interface Event extends BaseEvent {
   isSaved?: boolean;
   isRegistered?: boolean;
 }
 
-//
-// 🧩 Props
-//
 interface ScrollableEventsProps {
   events: Event[];
   visible?: boolean;
@@ -38,9 +40,6 @@ interface ScrollableEventsProps {
   hideFeature?: boolean;
 }
 
-//
-// 🧩 Component
-//
 export default function ScrollableEvents({
   events,
   visible = true,
@@ -48,37 +47,117 @@ export default function ScrollableEvents({
   headerSubtitle = "Check out the upcoming events",
   hideFeature = false,
 }: ScrollableEventsProps) {
-  const [eventData, setEventData] = useState<Event[]>(
-    (events || []).map((e) => ({ ...e, isSaved: e.isSaved ?? false }))
-  );
+  const router = useRouter();
+  const { user } = useAuth();
 
+  const [eventData, setEventData] = useState<Event[]>([]);
   const [currentDot, setCurrentDot] = useState(0);
   const [showEvents, setShowEvents] = useState(true);
-  const router = useRouter();
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
-  if (!visible || !eventData.length) return null;
 
-  //
-  // 🔁 Handlers
-  //
+  // ✅ Step 1: Initialize from props
+  useEffect(() => {
+    setEventData(
+      (events || []).map((e) => ({
+        ...e,
+        isSaved: e.isSaved ?? false,
+        isRegistered: e.isRegistered ?? false,
+      }))
+    );
+  }, [events]);
+
+  // ✅ Step 2: Fetch and merge event flags (save + register)
+  const fetchUserEventFlags = useCallback(async () => {
+    if (!user || eventData.length === 0) return;
+
+    try {
+      const userId = user.uid;
+      const response = await getUserSavedEventIds(userId);
+      console.log("✅ Event flags response:", response);
+
+      const userFlags = Array.isArray(response?.events) ? response.events : [];
+
+      if (userFlags.length > 0) {
+        setEventData((prev) =>
+          prev.map((event) => {
+            const flag = userFlags.find((f: any) => f.eventId === event.id);
+            return {
+              ...event,
+              isSaved: flag?.isSaved || false,
+              isRegistered: flag?.isRegistered || false, // Registered takes priority
+            };
+          })
+        );
+      } else {
+        setEventData((prev) =>
+          prev.map((event) => ({
+            ...event,
+            isSaved: false,
+            isRegistered: false,
+          }))
+        );
+      }
+    } catch (err) {
+      console.warn("⚠️ Failed to fetch user event flags:", err);
+    }
+  }, [user, eventData.length]);
+
+  // ✅ Trigger this every time screen gains focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchUserEventFlags();
+    }, [fetchUserEventFlags])
+  );
+
+  // ✅ Scroll handler
   const handleScrollEnd = (e: any) => {
     const offsetX = e.nativeEvent.contentOffset.x;
-    const pageIndex = Math.round(offsetX / width);
-    setCurrentDot(pageIndex);
+    setCurrentDot(Math.round(offsetX / width));
   };
 
-  const toggleBookmark = (id?: string) => {
+  // ✅ Toggle Save (only affects non-registered events)
+  const toggleBookmark = async (id?: string) => {
     if (!id) return;
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
+
+    const userId = user.uid;
+    const targetEvent = eventData.find((e) => e.id === id);
+    if (targetEvent?.isRegistered) return; // ⛔ skip toggle for registered events
+
+    // Optimistic UI update
     setEventData((prev) =>
       prev.map((event) =>
         event.id === id ? { ...event, isSaved: !event.isSaved } : event
       )
     );
+
+    try {
+      if (targetEvent?.isSaved) {
+        await deleteUserSavedEvent(userId, id);
+      } else {
+        await saveUserEvent(userId, id);
+      }
+
+      // ✅ Refresh after server update
+      await fetchUserEventFlags();
+    } catch (err) {
+      console.error("❌ Error toggling bookmark:", err);
+
+      // Rollback if failed
+      setEventData((prev) =>
+        prev.map((event) =>
+          event.id === id ? { ...event, isSaved: !event.isSaved } : event
+        )
+      );
+    }
   };
 
-  //
-  // 🧩 Render
-  //
+  if (!visible || eventData.length === 0) return null;
+
   return (
     <View>
       {/* Header */}
@@ -104,7 +183,7 @@ export default function ScrollableEvents({
         )}
       </View>
 
-      {/* Scrollable Events */}
+      {/* Scrollable Cards */}
       {(!hideFeature || showEvents) && (
         <>
           <ScrollView
@@ -132,28 +211,22 @@ export default function ScrollableEvents({
                     })
                   }
                 >
-                  {/* ✅ Pass simplified props to EventImageCard */}
                   <EventImageCard
-                    event={{
-                      id: event.id,
-                      eventName: event.eventName,
-                      coverImageUrl: event.coverImageUrl,
-                      venue: event.venue || "Location TBD",
-                      attendeesCount: event.attendeesCount || 0,
-                      dateRangeLabel: event.dateRangeLabel || "",
-                      isSaved: event.isSaved,
-                      isRegistered: event.isRegistered,
-                    }}
+                    event={event}
                     onBookmarkToggle={() => toggleBookmark(event.id)}
                   />
                 </TouchableOpacity>
               </View>
             ))}
           </ScrollView>
-
           <ScrollDots totalDots={eventData.length} currentDot={currentDot + 1} />
         </>
       )}
+
+      <LoginPromptModal
+        visible={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+      />
     </View>
   );
 }
