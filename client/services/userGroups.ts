@@ -25,6 +25,9 @@ export interface RequestedGroupInfo {
   groupId: string;
   groupName: string;
   groupImageUrl: string;
+  groupMemberscount: number;
+  grouopEventscount: number;
+  groupVisibility: string;
 }
 
 export interface RequestedGroupsResponse {

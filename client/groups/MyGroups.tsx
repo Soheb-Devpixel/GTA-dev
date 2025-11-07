@@ -1,148 +1,98 @@
-import React, { useEffect, useState, useMemo } from "react";
-import {
-  ScrollView,
-  View,
-  ActivityIndicator,
-  Text,
-  RefreshControl,
-  TouchableOpacity,
-} from "react-native";
-import { verticalScale } from "../theme/Metrics";
-import SectionSeparator from "@components/ui/SectionSeparator";
-import Headdings from "@/components/ui/headdings";
-import EventListItem from "@/components/ui/EventListItem";
+import React, { useEffect, useState } from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
+import SearchGroupsBar from "./SearchGroupBar";
+import MyFavorites from "./MyFavorates";
+import SectionSeparator from "@/components/ui/SectionSeparator";
+import UserAllGroups from "./UserAllGroups";
+import { verticalScale } from "@/theme/Metrics";
+import { fetchUserGroupsById, UserGroupsResponse } from "@/services/userGroups";
+import Spinner from "@components/ui/spinner";
+import { useAuth } from "@/contexts/AuthContext";
 import EmptyState from "@/components/ui/EmtyState";
-import emptyBox from "@/assets/images/empty-box.png";
-
-import { getUserSavedEvents } from "@services/userGroups";
+import emptyBox from "@/assets/images/empty-box.png"; // :white_check_mark: image import
 import { useRouter } from "expo-router";
-import { Event } from "@services/eventServices";
-import { useAuth } from "@/contexts/AuthContext"; // ✅ using AuthContext
-
-interface SavedEventsProps {
-  searchText: string;
-}
-
-export default function SavedEvents({ searchText }: SavedEventsProps) {
+import SearchBar from "@components/ui/SearchBar";
+export default function MyGroups() {
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth(); // ✅ get current Firebase user
-  const [saved, setSaved] = useState<Event[]>([]);
+  const [data, setData] = useState<UserGroupsResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  // ✅ Load saved events when user logs in
-  const loadEvents = async () => {
-    if (!user) return; // skip fetch if user not logged in
-    try {
-      const savedData = await getUserSavedEvents(user.uid); // use logged-in userId
-      setSaved(savedData?.events || []);
-    } catch (err) {
-      console.error("❌ Error loading SavedEvents:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
-
   useEffect(() => {
-    if (!user) {
-      setLoading(false); // stop spinner if not logged in
-      return;
-    }
-    loadEvents();
-  }, [user]);
-
-  // ✅ Pull-to-refresh
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadEvents();
-  };
-
-  // ✅ Filter saved events based on search text
-  const filteredEvents = useMemo(() => {
-    if (!searchText) return saved;
-    const lower = searchText.toLowerCase();
-    return saved.filter(
-      (e) =>
-        e.eventName?.toLowerCase().includes(lower) ||
-        e.venue?.toLowerCase().includes(lower)
-    );
-  }, [searchText, saved]);
-
-  // ✅ Auth not ready yet
-  if (authLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#EA2934" />
-      </View>
-    );
-  }
-
-  // ✅ Not logged in → show EmptyState
+    const load = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+      try {
+        console.log("Fetching user groups for:", user.uid);
+        const res = await fetchUserGroupsById(user.uid);
+        setData(res);
+      } catch (err) {
+        console.error("Error fetching user groups:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (!authLoading) load();
+  }, [user, authLoading]);
+  // :white_check_mark: Show loading spinner
+  if (loading) return <Spinner fullScreen />;
+  // :white_check_mark: If not authenticated → show empty state
   if (!user) {
     return (
       <EmptyState
         title="You're not logged in"
         subtitle="Please login to view your joined and favorite groups."
         highlightText="Login"
-        onHighlightPress={() => router.push("/auth/Login")} // update navigation
+        onHighlightPress={() => console.log("")}
         image={emptyBox}
         gap={50}
       />
     );
   }
-
-  // ✅ Normal loading state
-  if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#EA2934" />
-      </View>
-    );
-  }
-
+  // :white_check_mark: Extract favorites and groups
+  const favoriteGroups = data?.joinedGroups?.filter((g) => g.favorite) || [];
+  const allJoinedGroups = data?.joinedGroups || [];
   return (
-    <ScrollView
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-      }
-    >
-      <Headdings
-        title="Your Saved Events"
-        subtitle="All events you’ve bookmarked for later"
-      />
-
-      <SectionSeparator />
-
-      {/* ✅ Empty or filtered results */}
-      {filteredEvents.length === 0 ? (
-        <View style={{ alignItems: "center", marginTop: 50 }}>
-          <Text style={{ color: "#777", fontSize: 15 }}>
-            {searchText
-              ? `No results found for “${searchText}”.`
-              : "You haven’t saved any events yet."}
-          </Text>
-        </View>
-      ) : (
-        <View style={{ marginBottom: verticalScale(300) }}>
-          {filteredEvents.map((event) => (
-            <TouchableOpacity
-              key={event.id}
-              onPress={() =>
-                router.push({
-                  pathname: "/event-details/[id]",
-                  params: {
-                    id: event.id ?? "",
-                    event: JSON.stringify(event),
-                  },
-                })
-              }
-            >
-              <EventListItem {...event} />
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-    </ScrollView>
+    <View style={styles.container}>
+      {/* Sticky Search Bar */}
+      <View style={styles.stickyHeader}>
+        <SearchBar value={""} onChangeText={function (text: string): void {
+          throw new Error("Function not implemented.");
+        } } />
+      </View>
+      {/* Scrollable Content */}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContainer}
+      >
+        {/* Favorites Section */}
+        <MyFavorites groups={favoriteGroups} />
+        {/* Separator Band */}
+        <SectionSeparator />
+        {/* All Groups Section */}
+        <UserAllGroups joinedGroups={allJoinedGroups} />
+      </ScrollView>
+    </View>
   );
 }
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  stickyHeader: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    backgroundColor: "#FFFFFF",
+    elevation: 4,
+    padding: 16,
+  },
+  scrollContainer: {
+    paddingTop: verticalScale(90),
+    paddingBottom: verticalScale(100),
+  },
+});

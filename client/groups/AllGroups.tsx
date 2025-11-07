@@ -11,6 +11,7 @@ interface Group {
   eventsCount: number;
   visibility: "public" | "private";
   notifications?: number;
+  groupImageUrl?: string;
 }
 
 interface AllGroupsProps {
@@ -25,7 +26,7 @@ export default function AllGroups({ groups }: AllGroupsProps) {
     console.log(visibility)
     if (visibility === "public") {
       router.push({
-        pathname: "/group_screens/privateGroup", // ✅ use absolute path
+        pathname: "/group_screens/publicGroup", // ✅ use absolute path
         params: { groupId },
       });
     } else if (visibility === "private") {
@@ -49,6 +50,7 @@ export default function AllGroups({ groups }: AllGroupsProps) {
           <View key={group.groupId || index}>
             <GroupListItem
               id={group.groupId}
+              image={group.groupImageUrl}
               name={group.groupName}
               members={group.membersCount}
               events={group.eventsCount}

@@ -9,6 +9,10 @@ type Group = {
   type?: "public" | "private";
   imageUrl?: string;
   status?: string;
+  groupMemberscount: number;
+  groupEventscount: number;
+  groupVisibility?: string;
+  groupid?: string;
 };
 
 interface TrackProgressListProps {
@@ -39,11 +43,15 @@ export default function TrackProgressList({
           data.map((item, index) => (
             <View key={item.id || index}>
               <GroupListItem
+                id={item.id}
                 name={item.name}
-                members={0}
-                events={0}
-                type={item.type}
-                // imageUrl={item.imageUrl}
+                members={item.groupMemberscount}
+                events={item.groupEventscount ?? 0}
+                type={item.groupVisibility === "private" ? "private" : "public"}
+                // Removed imageUrl because GroupListItem's props do not include it.
+                // If you want to render images, add `imageUrl?: string` to GroupListItemProps
+                // in "@/components/ui/GroupItem" and then re-enable the prop here:
+                image={item.imageUrl}
                 // status={item.status}
               />
               {/* Divider line between items */}

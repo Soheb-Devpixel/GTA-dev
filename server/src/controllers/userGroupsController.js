@@ -268,7 +268,7 @@ export const getUserGroups = async (req, res) => {
 export const getRequestedGroups = async (req, res) => {
   try {
     const { userId } = req.params;
-
+    
     const userRef = db.collection("UserGroups").doc(userId);
     const requestedRef = userRef.collection("RequestedGroups");
 
@@ -300,12 +300,16 @@ export const getRequestedGroups = async (req, res) => {
         groupId,
         groupName: groupData?.groupName || "Unknown Group",
         groupImageUrl: groupData?.groupImageUrl || "",
+        groupMemberscount: groupData?.membersCount || 0,
+        grouopEventscount: groupData?.eventsCount || 0,
+        groupVisibility: groupData?.visibility 
       };
 
       if (status === "accepted") accepted.push(groupInfo);
-      else if (status === "pending") pending.push(groupInfo);
+      else if (status === "requested") pending.push(groupInfo);
       else if (status === "rejected") rejected.push(groupInfo);
     }
+    console.log(pending)
 
     res.status(200).json({
       success: true,

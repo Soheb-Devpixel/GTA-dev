@@ -13,31 +13,57 @@ import {
   fetchRequestedGroups,
   RequestedGroupsResponse,
 } from "@/services/userGroups";
+import { useAuth } from "@/contexts/AuthContext";
+import EmptyState from "@/components/ui/EmtyState";
+import emptyBox from "@/assets/images/empty-box.png";
+import { useRouter } from "expo-router";
 
 export default function RequestsScreen() {
-  const [activeTab, setActiveTab] = useState<"Pending" | "Accepted" | "Rejected">(
-    "Pending"
-  );
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<
+    "Pending" | "Accepted" | "Rejected"
+  >("Pending");
   const [data, setData] = useState<RequestedGroupsResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadRequests = async () => {
+      if (!user) {
+        setLoading(false);
+        return;
+      }
+
       try {
-        console.log("🔄 Fetching requested groups...");
-        const res = await fetchRequestedGroups("user1"); // Replace with dynamic userId
+        console.log("🔄 Fetching requested groups for:", user.uid);
+        const res = await fetchRequestedGroups(user.uid);
         setData(res);
-        console.log("✅ Requested groups fetched:", res);
       } catch (err) {
         console.error("❌ Error fetching requested groups:", err);
       } finally {
         setLoading(false);
       }
     };
-    loadRequests();
-  }, []);
 
-  if (loading) return <Spinner fullScreen />;
+    if (!authLoading) loadRequests();
+  }, [user, authLoading]);
+
+  // ✅ If auth still loading
+  if (authLoading || loading) return <Spinner fullScreen />;
+
+  // ✅ If not authenticated → show EmptyState
+  if (!user) {
+    return (
+      <EmptyState
+        title="You're not logged in"
+        subtitle="Please login to track your group requests."
+        highlightText="Login"
+        onHighlightPress={() => console.log("")}
+        image={emptyBox}
+        gap={50}
+      />
+    );
+  }
 
   // ✅ Extract categories safely
   const pendingGroups = data?.requestedGroups?.pending || [];
@@ -50,32 +76,20 @@ export default function RequestsScreen() {
       id: g.groupId,
       name: g.groupName,
       imageUrl: g.groupImageUrl,
-      type: "public" as const, // you can extend later if needed
+      type: "public" as const, // extend later if needed
+      groupMemberscount: g.groupMemberscount,
+      groupEventscount: g.grouopEventscount,
+      groupVisibility: g.groupVisibility,
     }));
 
   const renderTabContent = () => {
     switch (activeTab) {
       case "Pending":
-        return (
-          <TrackProgressList
-            data={mapGroups(pendingGroups)}
-            
-          />
-        );
+        return <TrackProgressList data={mapGroups(pendingGroups)} />;
       case "Accepted":
-        return (
-          <TrackProgressList
-            data={mapGroups(acceptedGroups)}
-          
-          />
-        );
+        return <TrackProgressList data={mapGroups(acceptedGroups)} />;
       case "Rejected":
-        return (
-          <TrackProgressList
-            data={mapGroups(rejectedGroups)}
-            
-          />
-        );
+        return <TrackProgressList data={mapGroups(rejectedGroups)} />;
     }
   };
 

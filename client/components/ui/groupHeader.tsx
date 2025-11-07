@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
@@ -9,14 +9,31 @@ interface GroupHeaderProps {
   type: "Public" | "Private";
   image?: string;
   backPath?: Href;
+  showMenu?: boolean;
+  showFavorite?: boolean; // ✅ new optional prop
+  favorite?: boolean;
 }
 
-const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }) => {
+const GroupHeader: React.FC<GroupHeaderProps> = ({
+  name,
+  type,
+  image,
+  backPath,
+  showMenu = true,
+  showFavorite = true,
+  favorite = false,
+}) => {
   const router = useRouter();
+  const [isFavorite, setIsFavorite] = useState(favorite);
 
   const handleBack = () => {
     if (backPath) router.push(backPath);
     else router.back();
+  };
+
+  const toggleFavorite = () => {
+    setIsFavorite((prev) => !prev);
+    console.log(`❤️ Favorite toggled for ${name}:`, !isFavorite);
   };
 
   return (
@@ -40,7 +57,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
         )}
 
         <View style={styles.textContainer}>
-          <Text style={styles.groupName} numberOfLines={1}>
+          <Text style={styles.groupName} numberOfLines={2}>
             {name}
           </Text>
           <View style={styles.typeBadge}>
@@ -54,13 +71,31 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({ name, type, image, backPath }
         </View>
       </View>
 
-      {/* Menu Icon */}
-      <Ionicons
-        name="ellipsis-vertical"
-        size={moderateScale(20)}
-        color="#171A1F"
-        style={styles.menuIcon}
-      />
+      {/* ❤️ Favorite (optional) */}
+      {showFavorite && (
+        <TouchableOpacity
+          onPress={toggleFavorite}
+          activeOpacity={0.8}
+          style={styles.iconButton}
+        >
+          <Ionicons
+            name={isFavorite ? "heart" : "heart-outline"}
+            size={moderateScale(28)}
+            color={isFavorite ? "#EA2934" : "#6E6E73"}
+          />
+        </TouchableOpacity>
+      )}
+
+      {/* ⋮ Menu (optional) */}
+      {showMenu && (
+        <TouchableOpacity activeOpacity={0.7} style={styles.iconButton}>
+          <Ionicons
+            name="ellipsis-vertical"
+            size={moderateScale(20)}
+            color="#171A1F"
+          />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -124,7 +159,7 @@ const styles = StyleSheet.create({
     color: "#6E6E73",
     marginLeft: horizontalScale(4),
   },
-  menuIcon: {
-    marginLeft: horizontalScale(8),
+  iconButton: {
+    paddingHorizontal: horizontalScale(6),
   },
 });

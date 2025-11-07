@@ -8,6 +8,7 @@ import Spinner from "@components/ui/spinner";
 import { verticalScale } from "@/theme/Metrics";
 import { fetchGroups, fetchNotJoinedGroups } from "@/services/groupServices";
 import { useAuth } from "@/contexts/AuthContext";
+import SearchBar from "@components/ui/SearchBar";
 
 export default function ExploreGroupsSection() {
   const { user, loading: authLoading } = useAuth();
@@ -46,7 +47,9 @@ export default function ExploreGroupsSection() {
     <View style={styles.container}>
       {/* 🔍 Sticky Search Bar */}
       <View style={styles.stickyHeader}>
-        <SearchGroupsBar />
+        <SearchBar value={""} onChangeText={function (text: string): void {
+          throw new Error("Function not implemented.");
+        } } />
       </View>
 
       {/* 🧭 Scrollable Group Content */}
@@ -75,6 +78,7 @@ const styles = StyleSheet.create({
     right: 0,
     zIndex: 10,
     backgroundColor: "#FFFFFF",
+    padding:16
   },
   scrollContainer: {
     paddingTop: verticalScale(80), // Leave space for sticky search bar

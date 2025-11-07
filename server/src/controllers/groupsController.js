@@ -451,6 +451,7 @@ export const getGroupDetailsById = async (req, res) => {
 export const requestToJoinGroup = async (req, res) => {
   try {
     const { userId, groupId, reason, contribution } = req.body;
+    console.log("came here ccccc")
 
     if (!userId || !groupId) {
       return res.status(400).json({ error: "userId and groupId are required" });

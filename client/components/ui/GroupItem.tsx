@@ -9,45 +9,57 @@ interface GroupListItemProps {
   name: string;
   members?: number;
   events?: number;
+  visibility?: "public" | "private";
   type?: "public" | "private";
   notificationCount?: number;
   isFavorite?: boolean;
-  image?: any;
-  onPress?: () => void; // ✅ parent handles navigation
+  image?: string | any; // ✅ can handle both local & remote
+  onPress?: () => void;
 }
 
 export default function GroupListItem({
   name,
-  members,
-  events,
+  members = 0,
+  events = 0,
   type,
   notificationCount,
   isFavorite = false,
   image,
   onPress,
 }: GroupListItemProps) {
+  const imageSource =
+    typeof image === "string" ? { uri: image } : image || null;
+
   return (
-    <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.85}>
-      {/* Left: Image or Icon */}
+    <TouchableOpacity
+      style={styles.container}
+      onPress={onPress}
+      activeOpacity={0.85}
+    >
+      {/* 🖼️ Left: Group Image / Icon */}
       <View style={styles.iconWrapper}>
-        {image ? (
-          <Image source={image} style={styles.image} resizeMode="cover" />
+        {imageSource ? (
+          <Image source={imageSource} style={styles.image} resizeMode="cover" />
         ) : (
-          <MaterialIcons name="groups" size={moderateScale(36)} color={Colors.red500 || "#EA2934"} />
+          <MaterialIcons
+            name="groups"
+            size={moderateScale(36)}
+            color={Colors.red500 || "#EA2934"}
+          />
         )}
       </View>
 
-      {/* Middle: Info */}
+      {/* 📋 Middle: Group Info */}
       <View style={styles.infoSection}>
         <Text style={styles.title} numberOfLines={1}>
           {name}
         </Text>
         <Text style={styles.subText}>
-          {members ?? 0} Members · {events ?? 0} Events
+          {members} Members · {events} Events
         </Text>
       </View>
 
-      {/* Right: Indicators */}
+      {/* 🔔 Right: Tags & Indicators */}
       <View style={styles.rightSection}>
         {notificationCount ? (
           <View style={styles.badge}>
@@ -93,7 +105,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     paddingVertical: verticalScale(10),
     paddingHorizontal: horizontalScale(12),
-    elevation: 1,
+    borderBottomWidth: 0.5,
+    borderBottomColor: "#F0F0F0",
   },
   iconWrapper: {
     width: horizontalScale(48),
