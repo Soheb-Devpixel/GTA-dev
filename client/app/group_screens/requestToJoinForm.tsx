@@ -5,6 +5,7 @@ import {
   TextInput,
   StyleSheet,
   ScrollView,
+  TouchableOpacity,
   Alert,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -18,6 +19,8 @@ import {
 } from "@/theme/Metrics";
 import { requestToJoinGroup, fetchGroupDetailsById } from "@/services/groupServices";
 import { useAuth } from "@/contexts/AuthContext";
+import JoinStatusModal from "@components/ui/JoinStatusModal"; // ✅ import
+
 
 export default function RequestToJoinForm() {
   const router = useRouter();
@@ -28,11 +31,11 @@ export default function RequestToJoinForm() {
 
   const [groupData, setGroupData] = useState<any>(null);
   const [reason, setReason] = useState("");
-  const [contribution, setContribution] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  // ✅ Fetch group info for header
+  // ✅ Fetch group info
   useEffect(() => {
     const loadGroup = async () => {
       try {
@@ -48,47 +51,59 @@ export default function RequestToJoinForm() {
     loadGroup();
   }, [groupIdParam]);
 
-  const handleSubmit = async () => {
-    if (!user) {
-      Alert.alert("Login required", "Please log in to send a join request.");
-      return;
-    }
+  // const handleSubmit = async () => {
+  //   if (!user) {
+  //     Alert.alert("Login required", "Please log in to send a join request.");
+  //     return;
+  //   }
+  //   if (!reason.trim()) {
+  //     Alert.alert("Missing info", "Please tell us why you’d like to join.");
+  //     return;
+  //   }
+  //   if (!agreed) {
+  //     Alert.alert("Agreement required", "You must agree to the Rules & Terms.");
+  //     return;
+  //   }
 
-    if (!reason.trim()) {
-      Alert.alert("Missing info", "Please enter your reason for joining.");
-      return;
-    }
+  //   try {
+  //     setSubmitting(true);
+  //     await requestToJoinGroup(user.uid, groupIdParam, { reason });
+  //     router.replace("/groups");
+  //   } catch (error) {
+  //     console.error("❌ Error submitting join request:", error);
+  //     Alert.alert("Error", "Failed to submit join request. Try again later.");
+  //   } finally {
+  //     setSubmitting(false);
+  //   }
+  // };
 
-    try {
-      setSubmitting(true);
+// ...
+const [showModal, setShowModal] = useState(false); // 👈 add state
 
-      if (!groupIdParam) {
-        Alert.alert("Missing group", "No group selected. Please go back.");
-        setSubmitting(false);
-        return;
-      }
+const handleSubmit = async () => {
+  if (!user) {
+    Alert.alert("Login required", "Please log in to send a join request.");
+    return;
+  }
 
-      const payload = {
-        userId: user.uid,
-        groupId: groupIdParam,
-        reason,
-        contribution,
-      };
+  if (!reason.trim()) {
+    Alert.alert("Missing info", "Please enter your reason for joining.");
+    return;
+  }
 
-      await requestToJoinGroup(payload.userId, payload.groupId, {
-        reason,
-        contribution,
-      });
+  try {
+    setSubmitting(true);
+    await requestToJoinGroup(user.uid, groupIdParam, { reason });
 
-      Alert.alert("✅ Success", "Your join request has been sent!");
-      router.replace("/groups");
-    } catch (error) {
-      console.error("❌ Error submitting join request:", error);
-      Alert.alert("Error", "Failed to submit join request. Try again later.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    // ✅ show modal before going back
+    setShowModal(true);
+  } catch (error) {
+    console.error("❌ Error submitting join request:", error);
+    Alert.alert("Error", "Failed to submit join request. Try again later.");
+  } finally {
+    setSubmitting(false);
+  }
+};
 
   if (loading) {
     return (
@@ -100,111 +115,200 @@ export default function RequestToJoinForm() {
 
   return (
     <View style={styles.container}>
-      {/* ✅ Group Header */}
+      {/* ✅ Header */}
       {groupData && (
         <GroupHeader
           name={groupData.groupName}
           type={groupData.visibility}
           image={groupData.groupImageUrl}
+          showMenu={false}
+          showFavorite={false}
         />
       )}
 
-      {/* ✅ Scrollable content */}
       <ScrollView
         style={styles.scrollArea}
-        contentContainerStyle={{ paddingBottom: verticalScale(120) }}
+        contentContainerStyle={{ paddingBottom: verticalScale(140) }}
         showsVerticalScrollIndicator={false}
       >
+        {/* Title */}
         <Text style={styles.header}>Join Request Form</Text>
         <Text style={styles.subHeader}>
           Your request will be reviewed by the group admin.
         </Text>
 
-        <Text style={styles.label}>Tell us why you’d like to join this group?</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          multiline
-          numberOfLines={4}
-          value={reason}
-          onChangeText={setReason}
-          placeholder="Write a few lines..."
-        />
+        {/* Input */}
+        <Text style={styles.label}>
+          Tell us why you’d like to join this group
+        </Text>
+        <View style={styles.textBoxWrapper}>
+          <TextInput
+            style={styles.textArea}
+            multiline
+            maxLength={1000}
+            value={reason}
+            onChangeText={setReason}
+            placeholder="Body*"
+            placeholderTextColor="#8E8E93"
+          />
+          <Text style={styles.wordCount}>
+            {reason.length} of 200 words
+          </Text>
+        </View>
 
-        <Text style={styles.label}>How can you contribute or benefit?</Text>
-        <TextInput
-          style={[styles.input, styles.textArea]}
-          multiline
-          numberOfLines={3}
-          value={contribution}
-          onChangeText={setContribution}
-          placeholder="Optional"
-        />
+        {/* Checkbox Section */}
+        <View style={styles.checkboxContainer}>
+          <Checkbox
+            value={agreed}
+            onValueChange={setAgreed}
+            color={agreed ? "#EA2934" : undefined}
+            style={styles.checkbox}
+          />
+          <Text style={styles.checkboxText}>
+            I Agree To Abide By This Group’s{" "}
+            <Text style={styles.linkText}>Rules & Terms</Text>
+          </Text>
+        </View>
       </ScrollView>
 
-      {/* ✅ Fixed bottom button */}
+      {/* Fixed Submit Button */}
       <View style={styles.fixedButtonContainer}>
         <PrimaryButton
-          label={submitting ? "Submitting..." : "Submit Request"}
+          label={
+            submitting ? "Sending Request..." : "Send Request"
+          }
           onPress={handleSubmit}
-        //   disabled={submitting}
+          disabled={!reason.trim() || !agreed || submitting}
         />
       </View>
+      <JoinStatusModal
+        visible={showModal}
+        type="request"
+        groupName={groupData?.groupName}
+        onClose={() => {
+          setShowModal(false);
+          router.replace("/groups"); // navigate back after closing modal
+        }}
+      />
     </View>
   );
 }
 
+// Add a small local Checkbox component to replace expo-checkbox
+const Checkbox: React.FC<{
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  color?: string;
+  style?: any;
+}> = ({ value, onValueChange, color, style }) => {
+  return (
+    <TouchableOpacity
+      activeOpacity={0.8}
+      onPress={() => onValueChange(!value)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: value }}
+      style={[
+        styles.checkbox,
+        style,
+        value ? { borderColor: color ?? "#EA2934" } : undefined,
+      ]}
+    >
+      {value && <View style={[styles.checkboxInner, { backgroundColor: color ?? "#EA2934" }]} />}
+    </TouchableOpacity>
+  );
+};
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFF",
+    backgroundColor: "#FFFFFF",
   },
   scrollArea: {
     flex: 1,
     paddingHorizontal: horizontalScale(16),
-    paddingTop: verticalScale(10),
   },
   header: {
     fontSize: moderateScale(20),
     fontWeight: "700",
-    color: "#1A1A1A",
-    marginBottom: verticalScale(4),
+    color: "#000",
     marginTop: verticalScale(20),
+    textTransform: "capitalize",
   },
   subHeader: {
     fontSize: moderateScale(14),
     color: "#6E6E73",
-    marginBottom: verticalScale(24),
+    marginTop: verticalScale(6),
+    marginBottom: verticalScale(20),
   },
   label: {
     fontSize: moderateScale(15),
     fontWeight: "600",
-    color: "#171A1F",
-    marginBottom: verticalScale(6),
+    color: "#000",
+    marginBottom: verticalScale(8),
   },
-  input: {
+  textBoxWrapper: {
     borderWidth: 1,
     borderColor: "#DADADA",
-    borderRadius: 10,
-    paddingHorizontal: horizontalScale(12),
-    paddingVertical: verticalScale(8),
+    borderRadius: 16,
+    padding: 12,
+    backgroundColor: "#FFFFFF",
     marginBottom: verticalScale(16),
-    fontSize: moderateScale(15),
-    textAlignVertical: "top",
   },
   textArea: {
-    minHeight: verticalScale(80),
+    minHeight: verticalScale(120),
+    textAlignVertical: "top",
+    fontSize: moderateScale(14),
+    color: "#373737",
+    fontWeight: "400",
+    lineHeight: 24,
+  },
+  wordCount: {
+    alignSelf: "flex-end",
+    fontSize: moderateScale(12),
+    color: "#8E8E93",
+    marginTop: verticalScale(4),
+  },
+  checkboxContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: horizontalScale(8),
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderColor: "#DADADA",
+    borderWidth: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  checkboxInner: {
+    width: 12,
+    height: 12,
+    borderRadius: 2,
+  },
+  checkboxText: {
+    flex: 1,
+    fontSize: moderateScale(14),
+    color: "#1A1A1A",
+  },
+  linkText: {
+    color: "#007AFF",
+    fontWeight: "600",
   },
   fixedButtonContainer: {
     position: "absolute",
-    bottom: verticalScale(70),
-    left: horizontalScale(16),
-    right: horizontalScale(16),
-    backgroundColor: "#FFF",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: horizontalScale(16),
+    paddingVertical: verticalScale(14),
+    borderTopWidth: 1,
+    borderTopColor: "#EFEFEF",
   },
   spinnerContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#FFF",
   },
 });

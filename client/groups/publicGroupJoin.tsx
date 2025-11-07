@@ -93,7 +93,7 @@ export default function PublicGroupJoin({ groupId }: { groupId: string }) {
 
   return (
     <View style={styles.container}>
-      <GroupHeader name={groupName} type={visibility} image={groupImageUrl} showMenu={false}/>
+      <GroupHeader name={groupName} type={visibility} image={groupImageUrl} showMenu={false} showFavorite={false}/>
 
       <ScrollView
         style={styles.scrollArea}

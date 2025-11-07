@@ -206,20 +206,74 @@ export const addUserRequestedGroups = async (req, res) => {
 
 
 // ✅ GET /api/userGroups/:userId
+// export const getUserGroups = async (req, res) => {
+//   const { userId } = req.params;
+
+//   try {
+//     const userGroupsRef = db.collection("UserGroups").doc(userId);
+
+//     // 1️⃣ Fetch joined groups
+//     const joinedGroupsSnap = await userGroupsRef.collection("Groups").get();
+//     const joinedGroups = [];
+
+//     for (const doc of joinedGroupsSnap.docs) {
+//       const groupData = doc.data();
+//       const groupRef = await db.collection("Groups").doc(doc.id).get();
+     
+
+//       if (groupRef.exists) {
+//         const groupInfo = groupRef.data();
+//         joinedGroups.push({
+//           groupId: doc.id,
+//           groupName: groupInfo.groupName || "Unnamed Group",
+//           groupImageUrl: groupInfo.groupImageUrl || "",
+//           favorite: groupData.favorite,
+//         });
+//       }
+//     }
+
+//     // 2️⃣ Fetch requested groups
+//     const requestedGroupsSnap = await userGroupsRef.collection("RequestedGroups").get();
+//     const requestedGroups = [];
+
+//     for (const doc of requestedGroupsSnap.docs) {
+//       const groupRef = await db.collection("Groups").doc(doc.id).get();
+
+//       if (groupRef.exists) {
+//         const groupInfo = groupRef.data();
+//         requestedGroups.push({
+//           groupId: doc.id,
+//           groupName: groupInfo.groupName || "Unnamed Group",
+//           groupImageUrl: groupInfo.groupImageUrl || "",
+//         });
+//       }
+//     }
+
+//     joinedGroups
+//     return res.status(200).json({
+//       success: true,
+//       userId,
+//       joinedGroups,
+//       requestedGroups,
+//     });
+//   } catch (error) {
+//     console.error("❌ Error fetching user groups:", error);
+//     res.status(500).json({ success: false, message: "Internal server error" });
+//   }
+// };
 export const getUserGroups = async (req, res) => {
   const { userId } = req.params;
 
   try {
     const userGroupsRef = db.collection("UserGroups").doc(userId);
 
-    // 1️⃣ Fetch joined groups
+    // 🔹 Fetch joined groups only
     const joinedGroupsSnap = await userGroupsRef.collection("Groups").get();
     const joinedGroups = [];
 
     for (const doc of joinedGroupsSnap.docs) {
       const groupData = doc.data();
       const groupRef = await db.collection("Groups").doc(doc.id).get();
-     
 
       if (groupRef.exists) {
         const groupInfo = groupRef.data();
@@ -227,39 +281,29 @@ export const getUserGroups = async (req, res) => {
           groupId: doc.id,
           groupName: groupInfo.groupName || "Unnamed Group",
           groupImageUrl: groupInfo.groupImageUrl || "",
-          favorite: groupData.favorite,
+          favorite: groupData.favorite ?? false,
+          groupMemberscount: groupInfo.membersCount || 0,
+          grouopEventscount: groupInfo.eventsCount || 0,
+          groupVisibility: groupInfo.visibility || "public",
         });
       }
     }
 
-    // 2️⃣ Fetch requested groups
-    const requestedGroupsSnap = await userGroupsRef.collection("RequestedGroups").get();
-    const requestedGroups = [];
-
-    for (const doc of requestedGroupsSnap.docs) {
-      const groupRef = await db.collection("Groups").doc(doc.id).get();
-
-      if (groupRef.exists) {
-        const groupInfo = groupRef.data();
-        requestedGroups.push({
-          groupId: doc.id,
-          groupName: groupInfo.groupName || "Unnamed Group",
-          groupImageUrl: groupInfo.groupImageUrl || "",
-        });
-      }
-    }
-
+    // ✅ Return only joined groups
     return res.status(200).json({
       success: true,
       userId,
       joinedGroups,
-      requestedGroups,
     });
   } catch (error) {
     console.error("❌ Error fetching user groups:", error);
-    res.status(500).json({ success: false, message: "Internal server error" });
+    res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
   }
 };
+
 
 
 
@@ -491,6 +535,92 @@ export const getUserSavedEvents = async (req, res) => {
     return res
       .status(500)
       .json({ message: "Internal Server Error", error: err.message });
+  }
+};
+
+
+// ✅ Toggle favorite status for a user's group
+export const toggleFavoriteGroup = async (req, res) => {
+  try {
+    const { userId, groupId } = req.params;
+    const { favorite } = req.body; // true or false
+
+    if (favorite === undefined) {
+      return res.status(400).json({ success: false, message: "favorite field required" });
+    }
+
+    const groupRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Groups")
+      .doc(groupId);
+
+    const docSnap = await groupRef.get();
+    if (!docSnap.exists) {
+      return res.status(404).json({ success: false, message: "Group not found for this user" });
+    }
+
+    await groupRef.update({ favorite });
+
+    return res.status(200).json({
+      success: true,
+      message: `Favorite status updated to ${favorite}`,
+      groupId,
+      userId,
+    });
+  } catch (error) {
+    console.error("❌ Error toggling favorite:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: error.message,
+    });
+  }
+};
+
+
+export const getFavoriteStatus = async (req, res) => {
+  try {
+    const { userId, groupId } = req.params;
+
+    if (!userId || !groupId) {
+      return res.status(400).json({
+        success: false,
+        message: "userId and groupId are required",
+      });
+    }
+
+    const groupRef = db
+      .collection("UserGroups")
+      .doc(userId)
+      .collection("Groups")
+      .doc(groupId);
+
+    const docSnap = await groupRef.get();
+
+    if (!docSnap.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "Group not found for this user",
+      });
+    }
+
+    const data = docSnap.data();
+    const isFavorite = data.favorite ?? false;
+
+    return res.status(200).json({
+      success: true,
+      userId,
+      groupId,
+      isFavorite,
+    });
+  } catch (error) {
+    console.error("❌ Error fetching favorite status:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch favorite status",
+      error: error.message,
+    });
   }
 };
 

@@ -13,9 +13,9 @@ export interface UserGroupsResponse {
   requestedGroups: UserGroupItem[];
 }
 
-export const fetchUserGroupsById = async (userId: string): Promise<UserGroupsResponse> => {
+export const fetchUserGroupsById = async (userId: string) => {
   const response = await apiClient.get(`/userGroups/${userId}`);
-  return response.data;
+  return response.data.joinedGroups;
 };
 
 

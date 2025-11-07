@@ -2,26 +2,33 @@ import React from "react";
 import { View, Text, StyleSheet, ScrollView } from "react-native";
 import GroupListItem from "@/components/ui/GroupItem";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
-import { UserGroupItem } from "@/services/userGroups";
 import { useRouter } from "expo-router";
 
+// ✅ Local type based on backend response
+interface GroupItemData {
+  groupId: string;
+  groupName: string;
+  groupImageUrl: string;
+  favorite: boolean;
+  groupMemberscount: number;
+  grouopEventscount: number;
+  groupVisibility: string;
+}
+
 interface MyFavoritesProps {
-  groups: UserGroupItem[];
+  groups: GroupItemData[];
 }
 
 export default function MyFavorites({ groups }: MyFavoritesProps) {
   const router = useRouter();
-  
-    const handlePress = (groupId: string) => {
-      console.log("came here")
-      
-        router.push({
-          pathname: "../group_screens/[group]", 
-          params: { groupId: groupId }, // changed from { groupId } -> { group: groupId }
-        });
-      
-      
-    };
+
+  const handlePress = (groupId: string) => {
+    router.push({
+      pathname: "../group_screens/[group]",
+      params: { groupId },
+    });
+  };
+
   return (
     <View style={styles.container}>
       {/* Header */}
@@ -30,7 +37,7 @@ export default function MyFavorites({ groups }: MyFavoritesProps) {
         <Text style={styles.subtitle}>Based on your locations and interests</Text>
       </View>
 
-      {/* Favorites list */}
+      {/* Favorites List */}
       {groups && groups.length > 0 ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -41,14 +48,13 @@ export default function MyFavorites({ groups }: MyFavoritesProps) {
               <GroupListItem
                 id={group.groupId}
                 name={group.groupName}
-                // members={group.membersCount || 0}
-                // events={group.eventsCount || 0}
-                // notificationCount={group.notifications || 0}
-                isFavorite={group.favorite || false}
-                // imageUrl={group.groupImageUrl || ""}
-                onPress={() => handlePress(group.groupId)} // 👈 handled here
+                members={group.groupMemberscount}
+                events={group.grouopEventscount}
+                type={group.groupVisibility === "private" ? "private" : "public"}
+                isFavorite={group.favorite}
+                image={group.groupImageUrl}
+                onPress={() => handlePress(group.groupId)}
               />
-              {/* Divider */}
               {index !== groups.length - 1 && <View style={styles.divider} />}
             </View>
           ))}

@@ -12,7 +12,9 @@ import {
   getRequestedGroups,
   getNotJoinedGroups,
   getUserSavedEvents,
-  getRegisteredEvents
+  getRegisteredEvents,
+  toggleFavoriteGroup,
+  getFavoriteStatus,
 
 } from "../controllers/userGroupsController.js";
 
@@ -37,6 +39,8 @@ router.delete("/:userId/:groupId", deleteUserGroup);
 //GET User Events
 router.get("/:userId/getmyevents", getRegisteredEvents);
 router.get("/:userId/getsavedevents",getUserSavedEvents);
+router.get("/:userId/:groupId/favorite", getFavoriteStatus);
+router.patch("/:userId/:groupId/favorite", toggleFavoriteGroup);
 
 
 

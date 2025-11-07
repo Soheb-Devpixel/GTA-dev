@@ -84,7 +84,7 @@ export default function PrivateGroupJoin({ groupId }: { groupId: string }) {
           contentContainerStyle={styles.scrollContainer}
           showsVerticalScrollIndicator={false}
         >
-          <GroupHeader name={groupName} type={visibility} image={groupImageUrl} showMenu={false}/>
+          <GroupHeader name={groupName} type={visibility} image={groupImageUrl} showMenu={false} showFavorite={false}/>
 
           {/* ✅ Description & Rules Section */}
           <PublicGroupInfo description={description} rules={rules} />

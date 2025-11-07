@@ -10,12 +10,14 @@ import PeopleScreen from "../../group/members";
 import { horizontalScale, verticalScale } from "@/theme/Metrics";
 import PostButton from "@components/ui/PostButton";
 import PostModal from "@/components/ui/PostModal";
-import { fetchGroupHeaderById } from "@/services/groupServices";
 import Spinner from "@components/ui/spinner";
+import { fetchGroupHeaderById, getFavoriteStatus } from "@/services/groupServices";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Group() {
   const params = useLocalSearchParams();
   const groupId = params.groupId as string;
+  const { user } = useAuth();
 
   const [group, setGroup] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -24,6 +26,7 @@ export default function Group() {
   const [posts, setPosts] = useState<any[]>([]);
   const [membersCount, setMembersCount] = useState<number>(0);
   const [eventsCount, setEventsCount] = useState<number>(0);
+  const [isFav, setIsFav] = useState(false); // ✅ new state for favorite
 
   // 🧩 Fetch group details
   useEffect(() => {
@@ -34,8 +37,8 @@ export default function Group() {
         console.log("📡 Fetching group by ID:", groupId);
         const res = await fetchGroupHeaderById(groupId);
         setGroup(res);
-        setMembersCount(res.membersCount)
-        setEventsCount(res.eventsCount)
+        setMembersCount(res.membersCount || 0);
+        setEventsCount(res.eventsCount || 0);
       } catch (err) {
         console.error("❌ Error fetching group:", err);
       } finally {
@@ -44,6 +47,23 @@ export default function Group() {
     };
     fetchGroup();
   }, [groupId]);
+
+  // 🧩 Fetch favorite status (only if logged in)
+  useEffect(() => {
+    const fetchFav = async () => {
+      if (!user?.uid || !groupId) return;
+      try {
+        const res = await getFavoriteStatus(user.uid, groupId);
+        if (res.success) {
+          console.log("⭐ Favorite status:", res.isFavorite);
+          setIsFav(res.isFavorite);
+        }
+      } catch (err) {
+        console.error("❌ Error fetching favorite status:", err);
+      }
+    };
+    fetchFav();
+  }, [user, groupId]);
 
   const tabItems = [
     { label: "Activity" },
@@ -70,11 +90,10 @@ export default function Group() {
   // 🌀 Show spinner while loading
   if (loading) return <Spinner fullScreen />;
 
-  // 🧩 Guard against null data
   if (!group) {
     return (
       <View style={styles.container}>
-        <Spinner fullScreen  />
+        <Spinner fullScreen />
       </View>
     );
   }
@@ -89,8 +108,9 @@ export default function Group() {
           group.groupImageUrl ||
           "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
         }
-        // membersCount={group.membersCount}
-        // country={group.country}
+        groupId={groupId}
+        isFav={isFav} // ✅ actual state from backend
+        showFavorite={!!user} // only show if logged in
       />
 
       {/* 📌 Tabs */}
@@ -106,9 +126,9 @@ export default function Group() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: verticalScale(50) }}
       >
-        {selectedTab === 0 && <ActivityScreen groupId={ group.groupId }/>}
-        {selectedTab === 1 && <EventsScreen groupId={groupId}/>}
-        {selectedTab === 2 && <PeopleScreen groupId={groupId}/>}
+        {selectedTab === 0 && <ActivityScreen groupId={group.groupId} />}
+        {selectedTab === 1 && <EventsScreen groupId={groupId} />}
+        {selectedTab === 2 && <PeopleScreen groupId={groupId} />}
       </ScrollView>
 
       {/* 🧩 Post Modal */}

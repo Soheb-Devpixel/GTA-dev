@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   TextInput,
@@ -23,12 +23,14 @@ interface SearchBarProps extends TextInputProps {
 }
 
 export default function SearchBar({
-  placeholder = "Search",
+  placeholder = "Search groups...",
   value,
   onChangeText,
   onClear,
   ...props
 }: SearchBarProps) {
+  const [isFocused, setIsFocused] = useState(false);
+
   const handleClear = () => {
     onChangeText("");
     onClear?.();
@@ -36,7 +38,12 @@ export default function SearchBar({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        isFocused ? styles.focusedContainer : undefined,
+      ]}
+    >
       {/* 🔍 Search Icon */}
       <MaterialIcons
         name="search"
@@ -45,23 +52,26 @@ export default function SearchBar({
         style={styles.icon}
       />
 
-      {/* 📝 Input */}
+      {/* 📝 Input Field */}
       <TextInput
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor="#989898"
+        placeholderTextColor="#9E9E9E"
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+        returnKeyType="search"
         {...props}
       />
 
-      {/* ❌ Clear Button (only visible when typing) */}
+      {/* ❌ Clear Button */}
       {value?.length > 0 && (
         <TouchableOpacity onPress={handleClear} style={styles.clearBtn}>
           <MaterialIcons
             name="close"
             size={moderateScale(20)}
-            color="#999"
+            color="#888"
           />
         </TouchableOpacity>
       )}
@@ -78,11 +88,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E0E0E0",
     borderRadius: 99,
-    paddingHorizontal: horizontalScale(16),
+    paddingHorizontal: horizontalScale(14),
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
+  },
+  focusedContainer: {
+    borderColor: Colors.red500 || "#EA2934",
+    shadowOpacity: 0.15,
+    elevation: 3,
   },
   icon: {
     marginRight: horizontalScale(8),

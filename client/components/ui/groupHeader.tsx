@@ -1,8 +1,17 @@
-import React, { useState } from "react";
-import { View, Text, Image, StyleSheet, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
 import { Href, useRouter } from "expo-router";
+import { updateFavoriteGroup } from "@/services/groupServices";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface GroupHeaderProps {
   name: string;
@@ -10,8 +19,10 @@ interface GroupHeaderProps {
   image?: string;
   backPath?: Href;
   showMenu?: boolean;
-  showFavorite?: boolean; // ✅ new optional prop
-  favorite?: boolean;
+  showFavorite?: boolean;
+  groupId?: string;
+  isFav?: boolean;
+  onToggleFavorite?: (newValue: boolean) => void;
 }
 
 const GroupHeader: React.FC<GroupHeaderProps> = ({
@@ -21,24 +32,43 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
   backPath,
   showMenu = true,
   showFavorite = true,
-  favorite = false,
+  isFav = false,
+  groupId,
+  onToggleFavorite,
 }) => {
   const router = useRouter();
-  const [isFavorite, setIsFavorite] = useState(favorite);
+  const { user } = useAuth();
+  const [isFavorite, setIsFavorite] = useState(isFav);
+
+  // keep local state synced with prop
+  useEffect(() => {
+    setIsFavorite(isFav);
+  }, [isFav]);
 
   const handleBack = () => {
     if (backPath) router.push(backPath);
     else router.back();
   };
 
-  const toggleFavorite = () => {
-    setIsFavorite((prev) => !prev);
-    console.log(`❤️ Favorite toggled for ${name}:`, !isFavorite);
+  const toggleFavorite = async () => {
+    const newFav = !isFavorite;
+    setIsFavorite(newFav);
+
+    try {
+      if (user?.uid && groupId) {
+        await updateFavoriteGroup(user.uid, groupId, newFav);
+        console.log("✅ Favorite updated successfully:", newFav);
+      } else {
+        console.warn("⚠️ Missing userId or groupId");
+      }
+    } catch (err) {
+      console.error("❌ Failed to update favorite:", err);
+    }
   };
 
   return (
     <View style={styles.container}>
-      {/* Back Button */}
+      {/* 🔹 Back Button */}
       <TouchableOpacity onPress={handleBack} activeOpacity={0.7}>
         <Ionicons
           name="chevron-back"
@@ -48,7 +78,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
         />
       </TouchableOpacity>
 
-      {/* Group Info */}
+      {/* 🔹 Group Info */}
       <View style={styles.groupInfo}>
         {image ? (
           <Image source={{ uri: image }} style={styles.avatar} />
@@ -57,9 +87,15 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
         )}
 
         <View style={styles.textContainer}>
-          <Text style={styles.groupName} numberOfLines={2}>
-            {name}
-          </Text>
+          {/* ✅ Scrollable single-line group name */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ flexGrow: 1 }}
+          >
+            <Text style={styles.groupName}>{name}</Text>
+          </ScrollView>
+
           <View style={styles.typeBadge}>
             <Ionicons
               name={type === "Public" ? "globe-outline" : "lock-closed-outline"}
@@ -71,7 +107,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
         </View>
       </View>
 
-      {/* ❤️ Favorite (optional) */}
+      {/* ❤️ Favorite (only if showFavorite is true) */}
       {showFavorite && (
         <TouchableOpacity
           onPress={toggleFavorite}
@@ -80,7 +116,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
         >
           <Ionicons
             name={isFavorite ? "heart" : "heart-outline"}
-            size={moderateScale(28)}
+            size={moderateScale(26)}
             color={isFavorite ? "#EA2934" : "#6E6E73"}
           />
         </TouchableOpacity>

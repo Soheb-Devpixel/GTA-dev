@@ -7,28 +7,24 @@ import { Colors } from "@/theme/color";
 interface GroupListItemProps {
   id: string;
   name: string;
-  members?: number;
-  events?: number;
-  visibility?: "public" | "private";
+  members: number;
+  events: number;
   type?: "public" | "private";
-  notificationCount?: number;
   isFavorite?: boolean;
-  image?: string | any; // ✅ can handle both local & remote
+  image?: string;
   onPress?: () => void;
 }
 
 export default function GroupListItem({
   name,
-  members = 0,
-  events = 0,
-  type,
-  notificationCount,
+  members,
+  events,
+  type = "public",
   isFavorite = false,
   image,
   onPress,
 }: GroupListItemProps) {
-  const imageSource =
-    typeof image === "string" ? { uri: image } : image || null;
+  const imageSource = image ? { uri: image } : null;
 
   return (
     <TouchableOpacity
@@ -36,7 +32,7 @@ export default function GroupListItem({
       onPress={onPress}
       activeOpacity={0.85}
     >
-      {/* 🖼️ Left: Group Image / Icon */}
+      {/* 🖼️ Group Image */}
       <View style={styles.iconWrapper}>
         {imageSource ? (
           <Image source={imageSource} style={styles.image} resizeMode="cover" />
@@ -49,7 +45,7 @@ export default function GroupListItem({
         )}
       </View>
 
-      {/* 📋 Middle: Group Info */}
+      {/* 📋 Group Info */}
       <View style={styles.infoSection}>
         <Text style={styles.title} numberOfLines={1}>
           {name}
@@ -59,14 +55,8 @@ export default function GroupListItem({
         </Text>
       </View>
 
-      {/* 🔔 Right: Tags & Indicators */}
+      {/* 🔖 Right Section */}
       <View style={styles.rightSection}>
-        {notificationCount ? (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{notificationCount}</Text>
-          </View>
-        ) : null}
-
         {type && (
           <View
             style={[
@@ -139,18 +129,6 @@ const styles = StyleSheet.create({
   rightSection: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  badge: {
-    backgroundColor: "#E53935",
-    borderRadius: 12,
-    paddingHorizontal: horizontalScale(6),
-    paddingVertical: verticalScale(2),
-    marginLeft: horizontalScale(6),
-  },
-  badgeText: {
-    color: "#FFF",
-    fontSize: moderateScale(11),
-    fontWeight: "600",
   },
   typeTag: {
     borderRadius: moderateScale(12),

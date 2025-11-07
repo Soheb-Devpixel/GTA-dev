@@ -152,3 +152,12 @@ export const joinPublicGroup = async (userId: string, groupId: string) => {
 };
 
 
+export const updateFavoriteGroup = async (userId: string, groupId: string, favorite: boolean) => {
+  const response = await apiClient.patch(`/userGroups/${userId}/${groupId}/favorite`, { favorite });
+  return response.data;
+};
+
+export const getFavoriteStatus = async (userId: string, groupId: string) => {
+  const res = await apiClient.get(`/userGroups/${userId}/${groupId}/favorite`);
+  return res.data; // { success: true, isFavorite: true/false }
+};
