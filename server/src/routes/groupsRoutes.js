@@ -17,9 +17,17 @@ import {
   getGroupDetailsById,
   requestToJoinGroup,
   joinPublicGroup,
+  fetchGroupDetailsById,
+  leaveGroupController,
 } from "../controllers/groupsController.js";
 
 const router = express.Router();
+
+// ✅ Get group details
+router.get("/:groupId/detailsless", fetchGroupDetailsById);
+
+// ✅ Leave group
+router.post("/leave-group", leaveGroupController);
 
 router.post("/request-to-join", requestToJoinGroup);
 

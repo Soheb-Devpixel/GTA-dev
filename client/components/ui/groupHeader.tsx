@@ -12,6 +12,7 @@ import { horizontalScale, moderateScale, verticalScale } from "@/theme/Metrics";
 import { Href, useRouter } from "expo-router";
 import { updateFavoriteGroup } from "@/services/groupServices";
 import { useAuth } from "@/contexts/AuthContext";
+import MoreOptionsDropDownMenu from "./MoreOptionsDropDownMenu";
 
 interface GroupHeaderProps {
   name: string;
@@ -20,7 +21,7 @@ interface GroupHeaderProps {
   backPath?: Href;
   showMenu?: boolean;
   showFavorite?: boolean;
-  groupId?: string;
+  groupId: string;
   isFav?: boolean;
   onToggleFavorite?: (newValue: boolean) => void;
 }
@@ -39,7 +40,7 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
   const router = useRouter();
   const { user } = useAuth();
   const [isFavorite, setIsFavorite] = useState(isFav);
-
+  const [showDropdown, setShowDropdown] = useState(false);
   // keep local state synced with prop
   useEffect(() => {
     setIsFavorite(isFav);
@@ -124,14 +125,16 @@ const GroupHeader: React.FC<GroupHeaderProps> = ({
 
       {/* ⋮ Menu (optional) */}
       {showMenu && (
-        <TouchableOpacity activeOpacity={0.7} style={styles.iconButton}>
-          <Ionicons
-            name="ellipsis-vertical"
-            size={moderateScale(20)}
-            color="#171A1F"
-          />
+        <TouchableOpacity
+          activeOpacity={0.7}
+          style={styles.iconButton}
+          onPress={() => setShowDropdown(!showDropdown)}
+        >
+          <Ionicons name="ellipsis-vertical" size={moderateScale(20)} color="#171A1F" />
         </TouchableOpacity>
       )}
+      {showDropdown && <MoreOptionsDropDownMenu groupId={groupId} onClose={()=>setShowDropdown(!showDropdown)}/>}
+
     </View>
   );
 };

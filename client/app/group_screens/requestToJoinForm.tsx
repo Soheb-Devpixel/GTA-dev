@@ -123,6 +123,7 @@ const handleSubmit = async () => {
           image={groupData.groupImageUrl}
           showMenu={false}
           showFavorite={false}
+          groupId={groupData.groupId}
         />
       )}
 

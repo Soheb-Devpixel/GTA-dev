@@ -161,3 +161,14 @@ export const getFavoriteStatus = async (userId: string, groupId: string) => {
   const res = await apiClient.get(`/userGroups/${userId}/${groupId}/favorite`);
   return res.data; // { success: true, isFavorite: true/false }
 };
+
+
+export const fetchGroupDetailsByIdSmall = async (groupId: string) => {
+  const res = await apiClient.get(`/groups/${groupId}/detailsless`);
+  return res.data.data; // returns formatted group object
+};
+
+export const leaveGroup = async (userId: string, groupId: string) => {
+  const res = await apiClient.post("/groups/leave-group", { userId, groupId });
+  return res.data;
+};
