@@ -9,11 +9,14 @@ import {
   ScrollView,
   Image,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { MaterialIcons } from "@expo/vector-icons";
 import { horizontalScale, verticalScale, moderateScale } from "@/theme/Metrics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { createPost } from "@services/postServices";
+import { useAuth } from "@/contexts/AuthContext";
 
 type PostModalProps = {
   visible: boolean;
@@ -25,6 +28,7 @@ type PostModalProps = {
     attachments: string[];
   }) => void;
   groupName?: string;
+  groupId: string;
 };
 
 export default function PostModal({
@@ -32,24 +36,52 @@ export default function PostModal({
   onClose,
   onSubmit,
   groupName = "Group Name",
+  groupId,
 }: PostModalProps) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [images, setImages] = useState<string[]>([]);
+  const [videos, setVideos] = useState<string[]>([]);
   const [attachments, setAttachments] = useState<string[]>([]);
   const [showPickerSheet, setShowPickerSheet] = useState(false);
+  const [loading, setLoading] = useState(false);
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
 
   const canPost = title.trim().length > 0 && body.trim().length > 0;
 
-  const handlePost = () => {
-    if (canPost && onSubmit) {
-      onSubmit({ title, body, images, attachments });
-      setTitle("");
-      setBody("");
-      setImages([]);
-      setAttachments([]);
-      onClose();
+  // ✅ Main Post Handler
+  const handlePost = async () => {
+    if (!canPost) return;
+    try {
+      setLoading(true);
+
+      const response = await createPost({
+        title,
+        description: body,
+        postedBy: user?.uid || "guest",
+        photos: images.map((uri) => ({ uri })),
+        videos: videos.map((uri) => ({ uri })),
+        attachments: attachments.map((uri) => ({ uri })),
+        groupId,
+      });
+
+      if (response?.success) {
+        setTitle("");
+        setBody("");
+        setImages([]);
+        setVideos([]);
+        setAttachments([]);
+        onSubmit?.({ title, body, images, attachments });
+        onClose();
+      } else {
+        Alert.alert("Error", response?.message || "Something went wrong");
+      }
+    } catch (err: any) {
+      console.error("❌ Error creating post:", err);
+      Alert.alert("Error", err.message || "Failed to create post");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -60,17 +92,14 @@ export default function PostModal({
     const { status: mediaStatus } =
       await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (cameraStatus !== "granted" || mediaStatus !== "granted") {
-      Alert.alert(
-        "Permission required",
-        "Please grant camera and media access."
-      );
+      Alert.alert("Permission required", "Please grant camera/media access.");
       return false;
     }
     return true;
   };
 
-  // ✅ Pick image (camera or gallery)
-  const pickImage = async (fromCamera = false) => {
+  // ✅ Pick media (image or video)
+  const pickMedia = async (fromCamera = false) => {
     const hasPerm = await requestPermissions();
     if (!hasPerm) return;
 
@@ -78,36 +107,43 @@ export default function PostModal({
       let result;
       if (fromCamera) {
         result = await ImagePicker.launchCameraAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          mediaTypes: ImagePicker.MediaTypeOptions.All,
           allowsEditing: true,
           quality: 0.8,
         });
       } else {
         result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions.Images,
+          mediaTypes: ImagePicker.MediaTypeOptions.All,
           allowsMultipleSelection: true,
-          selectionLimit: 5 - images.length,
+          selectionLimit: 5 - (images.length + videos.length),
           quality: 0.8,
         });
       }
 
       if (!result.canceled) {
-        const newUris = result.assets.map((a) => a.uri);
-        setImages((prev) => [...prev, ...newUris].slice(0, 5));
+        const newAssets = result.assets;
+        const newImages = newAssets
+          .filter((a) => a.type === "image")
+          .map((a) => a.uri);
+        const newVideos = newAssets
+          .filter((a) => a.type === "video")
+          .map((a) => a.uri);
+
+        setImages((prev) => [...prev, ...newImages].slice(0, 5));
+        setVideos((prev) => [...prev, ...newVideos].slice(0, 2)); // max 2 videos
       }
     } catch (err) {
-      console.log("Image picking failed", err);
+      console.log("Media picking failed", err);
     }
   };
 
-  // ✅ File attachment placeholder
   const attachFile = async () => {
     Alert.alert("Attach File", "File picker coming soon (PDF, DOC, etc.)");
   };
 
   const openImageOptions = () => setShowPickerSheet(true);
 
-  // ✅ Move styles inside so insets work
+  // ✅ Styles (unchanged)
   const styles = StyleSheet.create({
     header: {
       flexDirection: "row",
@@ -118,10 +154,7 @@ export default function PostModal({
       borderBottomWidth: 1,
       borderBottomColor: "#eee",
     },
-    headerCenter: {
-      alignItems: "center",
-      flex: 1,
-    },
+    headerCenter: { alignItems: "center", flex: 1 },
     groupName: {
       fontSize: moderateScale(16),
       fontWeight: "600",
@@ -139,32 +172,17 @@ export default function PostModal({
       borderRadius: 6,
       backgroundColor: "#EA2934",
     },
-    postBtnDisabled: {
-      backgroundColor: "#ddd",
-    },
-    postText: {
-      color: "#fff",
-      fontWeight: "600",
-    },
-    postTextDisabled: {
-      color: "#999",
-    },
-    scroll: {
-      padding: horizontalScale(16),
-    },
+    postBtnDisabled: { backgroundColor: "#ddd" },
+    postText: { color: "#fff", fontWeight: "600" },
+    postTextDisabled: { color: "#999" },
+    scroll: { padding: horizontalScale(16) },
     sectionTitle: {
       fontSize: moderateScale(20),
       fontWeight: "600",
       marginBottom: verticalScale(8),
     },
-    required: {
-      color: "#666",
-      fontSize: moderateScale(16),
-    },
-    optional: {
-      color: "#666",
-      fontSize: moderateScale(16),
-    },
+    required: { color: "#666", fontSize: moderateScale(16) },
+    optional: { color: "#666", fontSize: moderateScale(16) },
     input: {
       borderWidth: 1,
       borderColor: "#CBCBCB",
@@ -186,31 +204,17 @@ export default function PostModal({
       marginBottom: verticalScale(12),
       paddingVertical: verticalScale(4),
     },
-    mediaContainer: {
-      marginTop: verticalScale(16),
-    },
+    mediaContainer: { marginTop: verticalScale(16) },
     mediaHeaderRow: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
       marginBottom: verticalScale(6),
     },
-    label: {
-      fontWeight: "600",
-      fontSize: moderateScale(14),
-    },
-    countLabel: {
-      fontSize: moderateScale(12),
-      color: "#888",
-    },
-    mediaGrid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: horizontalScale(10),
-    },
-    imageWrapper: {
-      position: "relative",
-    },
+    label: { fontWeight: "600", fontSize: moderateScale(14) },
+    countLabel: { fontSize: moderateScale(12), color: "#888" },
+    mediaGrid: { flexDirection: "row", flexWrap: "wrap", gap: horizontalScale(10) },
+    imageWrapper: { position: "relative" },
     thumbnail: {
       width: horizontalScale(80),
       height: horizontalScale(80),
@@ -262,14 +266,8 @@ export default function PostModal({
       borderBottomWidth: 1,
       borderBottomColor: "#eee",
     },
-    lastOption: {
-      borderBottomWidth: 0,
-    },
-    sheetText: {
-      fontSize: moderateScale(17),
-      color: "#007AFF",
-      fontWeight: "500",
-    },
+    lastOption: { borderBottomWidth: 0 },
+    sheetText: { fontSize: moderateScale(17), color: "#007AFF", fontWeight: "500" },
     cancelWrapper: {
       marginTop: verticalScale(8),
       marginBottom: insets.bottom,
@@ -280,23 +278,12 @@ export default function PostModal({
       shadowRadius: 6,
       elevation: 4,
     },
-    cancelOption: {
-      paddingVertical: verticalScale(16),
-      alignItems: "center",
-    },
-    cancelText: {
-      color: "#EA2934",
-      fontSize: moderateScale(17),
-      fontWeight: "600",
-    },
+    cancelOption: { paddingVertical: verticalScale(16), alignItems: "center" },
+    cancelText: { color: "#EA2934", fontSize: moderateScale(17), fontWeight: "600" },
   });
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-    >
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
       {/* HEADER */}
       <View style={styles.header}>
         <TouchableOpacity onPress={onClose}>
@@ -310,16 +297,20 @@ export default function PostModal({
 
         <TouchableOpacity
           onPress={handlePost}
-          disabled={!canPost}
-          style={[styles.postBtn, !canPost && styles.postBtnDisabled]}
+          disabled={!canPost || loading}
+          style={[styles.postBtn, (!canPost || loading) && styles.postBtnDisabled]}
         >
-          <Text style={[styles.postText, !canPost && styles.postTextDisabled]}>
-            Post
-          </Text>
+          {loading ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <Text style={[styles.postText, !canPost && styles.postTextDisabled]}>
+              Post
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
 
-      {/* BODY */}
+      {/* BODY (unchanged) */}
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -358,31 +349,29 @@ export default function PostModal({
         <View style={styles.mediaContainer}>
           <View style={styles.mediaHeaderRow}>
             <Text style={styles.label}>Add Photos or Videos</Text>
-            <Text style={styles.countLabel}>{images.length} of 5 items</Text>
+            <Text style={styles.countLabel}>
+              {images.length + videos.length} of 5 items
+            </Text>
           </View>
 
           <View style={styles.mediaGrid}>
-            {images.map((uri, idx) => (
+            {[...images, ...videos].map((uri, idx) => (
               <View key={idx} style={styles.imageWrapper}>
                 <Image source={{ uri }} style={styles.thumbnail} />
                 <TouchableOpacity
                   style={styles.removeBtn}
                   onPress={() =>
-                    Alert.alert(
-                      "Delete Photo?",
-                      "Are you sure you want to delete this photo?",
-                      [
-                        { text: "Keep Photo", style: "cancel" },
-                        {
-                          text: "Delete",
-                          style: "destructive",
-                          onPress: () =>
-                            setImages((prev) =>
-                              prev.filter((_, i) => i !== idx)
-                            ),
+                    Alert.alert("Delete?", "Remove this file?", [
+                      { text: "Cancel", style: "cancel" },
+                      {
+                        text: "Delete",
+                        style: "destructive",
+                        onPress: () => {
+                          setImages((prev) => prev.filter((u) => u !== uri));
+                          setVideos((prev) => prev.filter((u) => u !== uri));
                         },
-                      ]
-                    )
+                      },
+                    ])
                   }
                 >
                   <MaterialIcons name="close" size={14} color="#fff" />
@@ -390,11 +379,8 @@ export default function PostModal({
               </View>
             ))}
 
-            {images.length < 5 && (
-              <TouchableOpacity
-                style={styles.mediaBox}
-                onPress={openImageOptions}
-              >
+            {images.length + videos.length < 5 && (
+              <TouchableOpacity style={styles.mediaBox} onPress={openImageOptions}>
                 <MaterialIcons name="add" size={28} color="#EA2934" />
               </TouchableOpacity>
             )}
@@ -414,7 +400,7 @@ export default function PostModal({
         </View>
       </ScrollView>
 
-      {/* ✅ Custom Bottom Sheet */}
+      {/* Bottom Sheet */}
       {showPickerSheet && (
         <View style={styles.sheetBackdrop}>
           <View style={styles.sheetGroup}>
@@ -423,20 +409,20 @@ export default function PostModal({
                 style={styles.sheetOption}
                 onPress={() => {
                   setShowPickerSheet(false);
-                  pickImage(true);
+                  pickMedia(true);
                 }}
               >
-                <Text style={styles.sheetText}>Take Picture</Text>
+                <Text style={styles.sheetText}>Take Photo or Video</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[styles.sheetOption, styles.lastOption]}
                 onPress={() => {
                   setShowPickerSheet(false);
-                  pickImage(false);
+                  pickMedia(false);
                 }}
               >
-                <Text style={styles.sheetText}>Choose Existing</Text>
+                <Text style={styles.sheetText}>Choose from Library</Text>
               </TouchableOpacity>
             </View>
 

@@ -16,15 +16,19 @@ import {
 
 export type Post = {
   postId: string;
-  postedBy: string;
-  // postedDate: string;
   description: string;
   photos?: string[];
   likes: number;
   comments: number;
-  postedGroup?: string;
-  title?:string;
-  timeAgo?:string;
+  title?: string;
+  postedDate : string;
+  timeAgo?: string;
+  // ✅ structured postedBy object
+  postedBy: {
+    userId: string;
+    userName: string;
+    userImage?: string;
+  };
 };
 
 type TrendingPostProps = {
@@ -37,8 +41,12 @@ export default function TrendingPost({ post }: TrendingPostProps) {
       pathname: "../posts/[id]",
       params: {
         id: post.postId,
-        authorName: post.postedBy,
+        authorId: post.postedBy?.userId,
+        authorName: post.postedBy?.userName,
+        authorImage: post.postedBy?.userImage,
+        postedDate: post.postedDate,
         timeAgo: post.timeAgo,
+        title: post.title,
         text: post.description,
         images: JSON.stringify(post.photos || []),
         likes: String(post.likes),
@@ -48,11 +56,11 @@ export default function TrendingPost({ post }: TrendingPostProps) {
   };
 
   const hasImages = (post.photos?.length ?? 0) > 0;
-  const imageSource = hasImages
-    ? { uri: post.photos?.[0] as string }
-    : null;
-
+  const imageSource = hasImages ? { uri: post.photos?.[0] as string } : null;
   const extraImagesCount = hasImages ? (post.photos?.length ?? 0) - 1 : 0;
+
+  const hasProfile = !!post.postedBy?.userImage;
+  console.log('formatted date:',post.postedDate);
 
   return (
     <TouchableOpacity
@@ -60,28 +68,48 @@ export default function TrendingPost({ post }: TrendingPostProps) {
       onPress={handlePress}
       style={styles.postCard}
     >
-      {/* Top Row */}
+      {/* 🧩 Top Row — Author + Time */}
       <View style={styles.metaRow}>
         <View style={styles.metaLeft}>
-          <View style={styles.avatar}>
-            <MaterialIcons name="person" size={18} color="#fff" />
-          </View>
+          {hasProfile ? (
+            <Image
+              source={{ uri: post.postedBy.userImage! }}
+              style={styles.avatarImage}
+            />
+          ) : (
+            <View style={styles.avatarPlaceholder}>
+              <MaterialIcons name="person" size={18} color="#fff" />
+            </View>
+          )}
+
           <Text style={styles.author} numberOfLines={1}>
-            {post.postedBy || "Unknown User"}
+            {post.postedBy?.userName || "Unknown User"}
           </Text>
         </View>
         <Text style={styles.time}>{post.timeAgo}</Text>
       </View>
 
-      {/* Body Row */}
+      {/* 🧩 Body Row */}
       <View style={styles.bodyRow}>
-        {/* <View style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <Text style={styles.postText}>{post.title}</Text>
 
+          {/* ✨ Short description preview */}
+          {post.description ? (
+            <Text style={styles.postDescription} numberOfLines={2}>
+              {post.description}
+            </Text>
+          ) : null}
+
+          {/* ❤️ Likes / 💬 Comments */}
           <View style={styles.actionsRow}>
             <View style={styles.actionGroup}>
               <Text style={styles.likes}>{post.likes}</Text>
-              <MaterialIcons name="favorite-border" size={16} color="#E53935" />
+              <MaterialIcons
+                name="favorite-border"
+                size={16}
+                color="#E53935"
+              />
             </View>
             <View style={styles.actionGroup}>
               <Text style={styles.comments}>{post.comments}</Text>
@@ -92,35 +120,9 @@ export default function TrendingPost({ post }: TrendingPostProps) {
               />
             </View>
           </View>
-        </View> */}
+        </View>
 
-        <View style={{ flex: 1 }}>
-  <Text style={styles.postText}>{post.title}</Text>
-
-  {/* ✨ Added short description preview */}
-  {post.description ? (
-    <Text style={styles.postDescription} numberOfLines={2}>
-      {post.description}
-    </Text>
-  ) : null}
-
-  <View style={styles.actionsRow}>
-    <View style={styles.actionGroup}>
-      <Text style={styles.likes}>{post.likes}</Text>
-      <MaterialIcons name="favorite-border" size={16} color="#E53935" />
-    </View>
-    <View style={styles.actionGroup}>
-      <Text style={styles.comments}>{post.comments}</Text>
-      <MaterialIcons
-        name="chat-bubble-outline"
-        size={16}
-        color="#F2C200"
-      />
-    </View>
-  </View>
-</View>
-
-
+        {/* 📸 Thumbnail */}
         {imageSource && (
           <View style={styles.imageWrapper}>
             <Image source={imageSource} style={styles.thumb} resizeMode="cover" />
@@ -145,7 +147,9 @@ const THUMB = {
 };
 
 const styles = StyleSheet.create({
-  postCard: { paddingTop: verticalScale(10) },
+  postCard: {
+    paddingTop: verticalScale(10),
+  },
   metaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -157,7 +161,13 @@ const styles = StyleSheet.create({
     gap: horizontalScale(8),
     flexShrink: 1,
   },
-  avatar: {
+  avatarImage: {
+    width: AVATAR_SIZE,
+    height: AVATAR_SIZE,
+    borderRadius: AVATAR_SIZE / 2,
+    backgroundColor: "#E0E0E0",
+  },
+  avatarPlaceholder: {
     width: AVATAR_SIZE,
     height: AVATAR_SIZE,
     borderRadius: AVATAR_SIZE / 2,
@@ -185,6 +195,12 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     lineHeight: moderateScale(21),
     color: "#1C1C1E",
+  },
+  postDescription: {
+    fontSize: moderateScale(13),
+    lineHeight: moderateScale(18),
+    color: "#4A4A4A",
+    marginTop: verticalScale(4),
   },
   imageWrapper: { position: "relative" },
   thumb: {
@@ -232,11 +248,4 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E5EA",
     marginTop: verticalScale(8),
   },
-  postDescription: {
-  fontSize: moderateScale(13),
-  lineHeight: moderateScale(18),
-  color: "#4A4A4A",
-  marginTop: verticalScale(4),
-},
-
 });

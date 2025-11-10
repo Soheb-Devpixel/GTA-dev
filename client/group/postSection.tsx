@@ -43,29 +43,30 @@ export default function PostsSection({ groupId }: PostsSectionProps) {
     let sortedPosts = [...posts];
 
     switch (selectedTab) {
-      case 0: // Recent — latest posted first
+      case 0:
         sortedPosts.sort(
-          (a, b) => new Date(b.postedDate).getTime() - new Date(a.postedDate).getTime()
+          (a, b) =>
+            new Date(b.postedDate || 0).getTime() -
+            new Date(a.postedDate || 0).getTime()
         );
         break;
 
-      case 1: // Trending Now — highest (likes + comments)
+      case 1:
         sortedPosts.sort(
-          (a, b) => (b.likes + b.comments) - (a.likes + a.comments)
+          (a, b) => b.likes + b.comments - (a.likes + a.comments)
         );
         break;
 
-      case 2: // Most Liked
+      case 2:
         sortedPosts.sort((a, b) => b.likes - a.likes);
         break;
 
-      case 3: // Oldest First
+      case 3:
         sortedPosts.sort(
-          (a, b) => new Date(a.postedDate).getTime() - new Date(b.postedDate).getTime()
+          (a, b) =>
+            new Date(a.postedDate || 0).getTime() -
+            new Date(b.postedDate || 0).getTime()
         );
-        break;
-
-      default:
         break;
     }
 
@@ -76,39 +77,43 @@ export default function PostsSection({ groupId }: PostsSectionProps) {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
       <Headdings title="Posts" subtitle="Explore what’s happening" />
 
-      {/* Tabs */}
       <ScrollableTabs
         tabs={tabs}
         defaultIndex={0}
         onTabChange={(index: number) => setSelectedTab(index)}
       />
 
-      {/* Post List */}
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       >
         {filteredPosts.length > 0 ? (
-          filteredPosts.map((post) => (
-            <TrendingPost
-              key={post.postId}
-              post={{
-                postId: post.postId,
-                postedBy: post.postedBy,
-                timeAgo: post.timeAgo,
-                // postedDate: post.postedDate,
-                title: post.title,
-                photos: post.photos,
-                likes: post.likes,
-                comments: post.comments,
-                description: post.description,
-              }}
-            />
-          ))
+          filteredPosts.map((post) => {
+            const postedBy = post.postedBy || {};
+            return (
+              <TrendingPost
+                key={post.postId}
+                post={{
+                  postId: post.postId,
+                  title: post.title,
+                  description: post.description,
+                  photos: post.photos,
+                  likes: post.likes,
+                  comments: post.comments,
+                  timeAgo: post.timeAgo,
+                  postedDate: post.formattedDate,
+                  postedBy: {
+                    userId: postedBy.userId,
+                    userName: postedBy.userName,
+                    userImage: postedBy.userImage,
+                  },
+                }}
+              />
+            );
+          })
         ) : (
           <View style={{ alignItems: "center", marginTop: verticalScale(30) }}>
             <Headdings

@@ -1,11 +1,20 @@
 import React from "react";
-import { View, Image, ScrollView, StyleSheet, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
+import {
+  View,
+  Image,
+  ScrollView,
+  StyleSheet,
+  NativeSyntheticEvent,
+  NativeScrollEvent,
+  Dimensions,
+} from "react-native";
 import {
   horizontalScale,
   verticalScale,
   moderateScale,
 } from "../../../theme/Metrics";
 
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 interface PostImageSliderProps {
   images?: (string | any)[];
@@ -18,26 +27,21 @@ export default function PostImageSlider({
   activeIndex,
   onScroll,
 }: PostImageSliderProps) {
-  // ✅ Fallback local images — no missing file errors
+  // ✅ Fallback local images — safe even if no images passed
   let localImages: any[] = [];
   try {
-  localImages = [
-    require("../../../assets/images/gta1.jpg"),
-    require("../../../assets/images/gta2.jpeg"),
-    // Optional third if added later:
-    // require("../../../assets/images/gta3.jpeg"),
-  ];
-} catch (e) {
-  console.warn("⚠️ Missing local image:", e);
-}
-
+    localImages = [
+      require("../../../assets/images/gta1.jpg"),
+      require("../../../assets/images/gta2.jpeg"),
+    ];
+  } catch (e) {
+    console.warn("⚠️ Missing local image:", e);
+  }
 
   // ✅ Normalize sources
   const imagesToShow =
     images && images.length > 0
-      ? images.map((img) =>
-          typeof img === "string" ? { uri: img } : img
-        )
+      ? images.map((img) => (typeof img === "string" ? { uri: img } : img))
       : localImages;
 
   return (
@@ -47,25 +51,29 @@ export default function PostImageSlider({
 
       {/* 🔹 Image Slider */}
       <ScrollView
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  onScroll={onScroll}
-  scrollEventThrottle={16}
-  pagingEnabled
-  style={styles.imageScroll}
->
-  {imagesToShow.map((img, index) => (
-    <Image
-      key={index}
-      source={img}
-      style={[
-        styles.galleryImage,
-        index === imagesToShow.length - 1 && { marginRight: horizontalScale(16) },
-      ]}
-      resizeMode="cover"
-    />
-  ))}
-</ScrollView>
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        decelerationRate="fast"
+        snapToInterval={SCREEN_WIDTH - horizontalScale(32)} // ✅ makes slides align with padding
+        contentContainerStyle={{ paddingHorizontal: horizontalScale(16) }}
+        style={styles.imageScroll}
+      >
+        {imagesToShow.map((img, index) => (
+          <Image
+            key={index}
+            source={img}
+            style={[
+              styles.galleryImage,
+              { width: SCREEN_WIDTH - horizontalScale(32) }, // ✅ ensures full display width
+              index === imagesToShow.length - 1 && { marginRight: horizontalScale(16) },
+            ]}
+            resizeMode="cover"
+          />
+        ))}
+      </ScrollView>
 
       {/* 🔹 Pagination Dots */}
       <View style={styles.dotsContainer}>
@@ -83,11 +91,9 @@ export default function PostImageSlider({
 const styles = StyleSheet.create({
   imageScroll: {
     marginTop: verticalScale(20),
-    paddingHorizontal: horizontalScale(16),
     height: verticalScale(220),
   },
   galleryImage: {
-    width: horizontalScale(370),
     height: verticalScale(220),
     borderRadius: moderateScale(16),
     marginRight: horizontalScale(16),

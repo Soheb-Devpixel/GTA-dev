@@ -5,6 +5,7 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -23,18 +24,24 @@ import {
   PostCommentsModal,
 } from "./components";
 
+import { likePost, unlikePost } from "@services/postServices";
+
 export default function PostDetailsPage() {
   const params = useLocalSearchParams();
 
   // ✅ Parse safely
+  const postId = params.id as string;
+  const userId = params.authorId as string;
+  console.log('postid,userid',postId,userId);
   const authorName = (params.authorName as string) || "Unknown";
-  const timeAgo = (params.timeAgo as string) || "";
+  const postedDate = (params.postedDate as string) || "";
+  const title = (params.title as string) || "Title";
   const text = (params.text as string) || "";
   const likes = Number(params.likes ?? 0);
   const commentsCount = Number(params.commentsCount ?? 0);
   const profileImage = (params.profileImage as string) || "";
-  let images: string[] = [];
 
+  let images: string[] = [];
   try {
     images = params.images ? JSON.parse(params.images as string) : [];
   } catch {
@@ -51,6 +58,7 @@ export default function PostDetailsPage() {
     { id: string; name: string; comment: string }[]
   >([]);
   const [commentValue, setCommentValue] = useState("");
+  const [loadingLike, setLoadingLike] = useState(false);
 
   // ✅ Handlers
   const handleScroll = (event: any) => {
@@ -61,9 +69,29 @@ export default function PostDetailsPage() {
     if (slide !== activeIndex) setActiveIndex(slide);
   };
 
-  const handleLike = () => {
-    setLikeCount((prev) => (liked ? prev - 1 : prev + 1));
-    setLiked(!liked);
+  // ✅ Like / Unlike handler with API integration
+  const handleLike = async () => {
+    if (loadingLike) return; // prevent spamming
+    setLoadingLike(true);
+
+    try {
+      if (liked) {
+        // 👎 Unlike the post
+        await unlikePost(postId, userId);
+        setLikeCount((prev) => Math.max(prev - 1, 0));
+        setLiked(false);
+      } else {
+        // ❤️ Like the post
+        await likePost(postId, userId);
+        setLikeCount((prev) => prev + 1);
+        setLiked(true);
+      }
+    } catch (error: any) {
+      console.error("❌ handleLike error:", error);
+      Alert.alert("Error", error.message || "Failed to update like status.");
+    } finally {
+      setLoadingLike(false);
+    }
   };
 
   const handleCommentSubmit = () => {
@@ -88,7 +116,7 @@ export default function PostDetailsPage() {
       <View style={styles.container}>
         <PostHeader
           authorName={authorName}
-          timeAgo={timeAgo}
+          timeAgo={postedDate}
           profileImage={profileImage}
           onBack={() => router.back()}
         />
@@ -103,18 +131,9 @@ export default function PostDetailsPage() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: verticalScale(140) }}
         >
-          <PostTitle text={text} />
+          <PostTitle text={title} />
 
-          <PostInfoBar
-            author={authorName}
-            timeAgo={timeAgo}
-            activities={[
-              "Organizes cultural events like Dasara & Bathukamma celebrations.",
-              "Provides guidance and opportunities for Telangana youth.",
-              "Serves as a platform for supporting the needy in the community.",
-              "Engages in collaborative projects and funding opportunities.",
-            ]}
-          />
+          <PostInfoBar description={text} />
         </ScrollView>
 
         <PostStickyBar

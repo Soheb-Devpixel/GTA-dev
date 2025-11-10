@@ -130,14 +130,7 @@ export const getPostById = async (id) => {
   return mockPosts.find((p) => p.id === id);
 };
 
-// Create post
-export const createPost = async (data) => {
-  mockPosts.push({
-    ...data,
-    created_at: new Date().toISOString(),
-  });
-  return { message: "Post created successfully (mock)", post: data };
-};
+
 
 // Update post
 export const updatePost = async (id, data) => {
@@ -155,19 +148,7 @@ export const deletePost = async (id) => {
   return { message: "Post deleted successfully (mock)" };
 };
 
-// Likes
-export const likePost = async (postId, userId) => {
-  if (!mockLikes.some((l) => l.post_id === postId && l.user_id === userId)) {
-    mockLikes.push({ post_id: postId, user_id: userId });
-  }
-  return { message: "Post liked (mock)" };
-};
 
-export const unlikePost = async (postId, userId) => {
-  const index = mockLikes.findIndex((l) => l.post_id === postId && l.user_id === userId);
-  if (index !== -1) mockLikes.splice(index, 1);
-  return { message: "Post unliked (mock)" };
-};
 
 // Comments
 export const getComments = async (postId) => {
@@ -186,4 +167,168 @@ export const addComment = async (postId, authorId, body) => {
   };
   mockComments.push(newComment);
   return { message: "Comment added (mock)", comment: newComment };
+};
+
+
+
+
+// Post Services
+import { db, admin, bucket } from "../config/firebase.js";
+import { v4 as uuidv4 } from "uuid";
+
+export const createPost = async (req) => {
+  try {
+    const { title, description, postedBy, groupId } = req.body;
+    console.log("values:", title, description, postedBy, groupId);
+
+    if (!title || !description || !postedBy || !groupId) {
+      throw new Error(
+        "Missing required fields (title, description, postedBy, groupId)"
+      );
+    }
+
+    // 🔹 Prepare new post ID
+    const postRef = db.collection("Posts").doc();
+    const postId = postRef.id;
+
+    // 🔹 Helper: upload file and return download URL
+    const uploadFile = async (file, folder) => {
+      const token = uuidv4();
+      const filePath = `Posts/${postId}/${folder}/${uuidv4()}_${file.originalname}`;
+      const fileUpload = bucket.file(filePath);
+
+      await fileUpload.save(file.buffer, {
+        metadata: {
+          contentType: file.mimetype,
+          metadata: { firebaseStorageDownloadTokens: token },
+        },
+      });
+
+      return `https://firebasestorage.googleapis.com/v0/b/${
+        bucket.name
+      }/o/${encodeURIComponent(fileUpload.name)}?alt=media&token=${token}`;
+    };
+
+    // 🔹 Upload assets
+    let photoUrls = [];
+    let videoUrls = [];
+    let attachmentUrls = [];
+
+    if (req.files?.photos) {
+      photoUrls = await Promise.all(
+        req.files.photos.map((f) => uploadFile(f, "photos"))
+      );
+    }
+
+    if (req.files?.videos) {
+      videoUrls = await Promise.all(
+        req.files.videos.map((f) => uploadFile(f, "videos"))
+      );
+    }
+
+    if (req.files?.attachments) {
+      attachmentUrls = await Promise.all(
+        req.files.attachments.map(async (f) => ({
+          name: f.originalname,
+          url: await uploadFile(f, "attachments"),
+        }))
+      );
+    }
+
+    // 🧾 Prepare Post Data (only once for global collection)
+    const postData = {
+      postId,
+      groupId,
+      title,
+      description,
+      postedBy,
+      postedDate: admin.firestore.Timestamp.now(),
+      likes: 0,
+      comments: 0,
+      photos: photoUrls,
+      videos: videoUrls,
+      attachments: attachmentUrls,
+    };
+
+    // ✅ 1️⃣ Create lightweight ref under Group → Posts (only document ID, no data)
+    const groupPostRef = db
+      .collection("Groups")
+      .doc(groupId)
+      .collection("Posts")
+      .doc(postId);
+    await groupPostRef.set({}); // create empty doc (acts as reference pointer)
+
+    // ✅ 2️⃣ Create full post in top-level Posts collection
+    await postRef.set(postData);
+
+    console.log(
+      `✅ Created post in Posts/${postId} and reference under Groups/${groupId}/Posts/${postId}`
+    );
+
+    return {
+      success: true,
+      postId,
+      message: "Post created successfully",
+      data: postData,
+    };
+  } catch (error) {
+    console.error("🔥 Error in createPost:", error);
+    return { success: false, message: error.message };
+  }
+};
+
+// ✅ Like a Post
+export const likePost = async (postId, userId) => {
+  try {
+    const postRef = db.collection("Posts").doc(postId);
+    const likeRef = postRef.collection("Likes").doc(userId);
+
+    // Check if user already liked
+    const likeSnap = await likeRef.get();
+    if (likeSnap.exists) {
+      return { success: false, message: "User already liked this post" };
+    }
+
+    // Add user like
+    await likeRef.set({
+      likedTime: admin.firestore.Timestamp.now(),
+    });
+
+    // Increment likes count atomically
+    await postRef.update({
+      likes: admin.firestore.FieldValue.increment(1),
+    });
+
+    return { success: true, message: "Post liked successfully" };
+  } catch (error) {
+    console.error("🔥 Error in likePost:", error);
+    return { success: false, message: error.message };
+  }
+};
+
+// ✅ Unlike a Post
+export const unlikePost = async (postId, userId) => {
+  try {
+    const postRef = db.collection("Posts").doc(postId);
+    const likeRef = postRef.collection("Likes").doc(userId);
+
+    // Check if user has liked before
+    const likeSnap = await likeRef.get();
+    if (!likeSnap.exists) {
+      return { success: false, message: "User has not liked this post" };
+    }
+
+    // Delete user like document
+    await likeRef.delete();
+
+    // Decrement likes count atomically (prevent negative)
+    await postRef.update({
+      likes: admin.firestore.FieldValue.increment(-1),
+    });
+
+    return { success: true, message: "Post unliked successfully" };
+  } catch (error) {
+    console.error("🔥 Error in unlikePost:", error);
+    return { success: false, message: error.message };
+  }
 };

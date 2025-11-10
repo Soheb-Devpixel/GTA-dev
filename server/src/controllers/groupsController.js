@@ -301,11 +301,11 @@ export const getGroupMembersByGroupId = async (req, res) => {
     return res.status(500).json({ error: "Failed to fetch group members" });
   }
 };
-
 export const fetchGroupPosts = async (req, res) => {
   try {
     const { groupId } = req.params;
 
+    // 🔹 Step 1: Get all post reference IDs under the group
     const groupPostsSnap = await db
       .collection("Groups")
       .doc(groupId)
@@ -318,72 +318,161 @@ export const fetchGroupPosts = async (req, res) => {
 
     const postIds = groupPostsSnap.docs.map((doc) => doc.id);
 
-    // 🔹 Helper: Convert Firestore timestamp to "time ago"
-    const getTimeAgo = (postedDate) => {
+    // 🔹 Step 2: Fetch full post data from top-level "Posts" collection
+    const posts = [];
+    const userIds = new Set();
+
+    // Firestore supports max 10 per 'in' query → chunk if more
+    const postChunks = [];
+    while (postIds.length) {
+      postChunks.push(postIds.splice(0, 10));
+    }
+
+    for (const chunk of postChunks) {
+      const postsSnap = await db
+        .collection("Posts")
+        .where(admin.firestore.FieldPath.documentId(), "in", chunk)
+        .get();
+
+      postsSnap.forEach((postDoc) => {
+        const d = postDoc.data();
+        if (d.postedBy) userIds.add(d.postedBy);
+        posts.push({
+          postId: postDoc.id,
+          title: d.title || "",
+          description: d.description || "",
+          likes: d.likes ?? 0,
+          comments: d.comments ?? 0,
+          photos: d.photos || [],
+          videos: d.videos || [],
+          postedBy: d.postedBy,
+          postedDate: d.postedDate,
+        });
+      });
+    }
+
+    if (!posts.length) {
+      return res.json({ success: true, totalCount: 0, posts: [] });
+    }
+
+    // 🔹 Helper: Convert Firestore timestamp → formatted date (e.g., 26 Sept, 2025 | 01:30 PM)
+    const formatDateTime = (postedDate) => {
       if (!postedDate) return "";
 
-      let dateObj;
-      try {
-        if (postedDate._seconds) {
-          dateObj = new Date(postedDate._seconds * 1000);
-        } else if (postedDate.seconds) {
-          dateObj = new Date(postedDate.seconds * 1000);
-        } else {
-          dateObj = new Date(postedDate);
-        }
+      const dateObj = new Date(
+        (postedDate._seconds || postedDate.seconds) * 1000
+      );
 
-        if (isNaN(dateObj.getTime())) return "";
+      if (isNaN(dateObj.getTime())) return "";
 
-        const now = new Date();
-        const diffMs = now.getTime() - dateObj.getTime();
-        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sept",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
 
-        if (diffDays < 1) return "Today";
-        if (diffDays === 1) return "1 day ago";
-        if (diffDays < 30) return `${diffDays} days ago`;
+      const day = dateObj.getDate();
+      const month = months[dateObj.getMonth()];
+      const year = dateObj.getFullYear();
 
-        const diffMonths = Math.floor(diffDays / 30);
-        if (diffMonths === 1) return "1 month ago";
-        if (diffMonths < 12) return `${diffMonths} months ago`;
+      // Convert to 12-hour format
+      let hours = dateObj.getHours();
+      const minutes = dateObj.getMinutes().toString().padStart(2, "0");
+      const ampm = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
 
-        const diffYears = Math.floor(diffMonths / 12);
-        return diffYears === 1 ? "1 year ago" : `${diffYears} years ago`;
-      } catch {
-        return "";
-      }
+      return `${day} ${month}, ${year} | ${hours}:${minutes} ${ampm}`;
     };
 
-    // 🔹 Fetch post details with computed timeAgo
-    const postPromises = postIds.map(async (pid) => {
-      const postDoc = await db.collection("Posts").doc(pid).get();
-      if (!postDoc.exists) return null;
-      const d = postDoc.data();
+    // 🔹 Helper: "time ago"
+    const getTimeAgo = (postedDate) => {
+      if (!postedDate) return "";
+      const dateObj = new Date(
+        (postedDate._seconds || postedDate.seconds) * 1000
+      );
+      if (isNaN(dateObj.getTime())) return "";
+      const diffMs = Date.now() - dateObj.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (diffDays < 1) return "Today";
+      if (diffDays === 1) return "1 day ago";
+      if (diffDays < 30) return `${diffDays} days ago`;
+      const diffMonths = Math.floor(diffDays / 30);
+      if (diffMonths < 12)
+        return `${diffMonths} month${diffMonths > 1 ? "s" : ""} ago`;
+      const diffYears = Math.floor(diffMonths / 12);
+      return `${diffYears} year${diffYears > 1 ? "s" : ""} ago`;
+    };
 
-      return {
-        postId: postDoc.id,
-        title: d.title || "",
-        description: d.description || "",
-        likes: d.likes ?? 0,
-        comments: d.comments ?? 0,
-        photos: d.photos || [],
-        postedBy: d.postedBy || "Unknown",
-        postedGroup: d.postedGroup || "",
-        timeAgo: getTimeAgo(d.postedDate), // ✅ Directly add formatted timeAgo
-      };
+    // 🔹 Step 3: Fetch user info
+    const usersMap = {};
+    if (userIds.size > 0) {
+      const userIdsArray = Array.from(userIds);
+      const userChunks = [];
+      while (userIdsArray.length) {
+        userChunks.push(userIdsArray.splice(0, 10));
+      }
+
+      for (const chunk of userChunks) {
+        const usersSnap = await db
+          .collection("Users")
+          .where(admin.firestore.FieldPath.documentId(), "in", chunk)
+          .get();
+
+        usersSnap.forEach((u) => {
+          const data = u.data();
+          usersMap[u.id] = {
+            userId: u.id,
+            userName: data.fullName || data.name || "Unknown User",
+            userImage: data.image || data.photoURL || "",
+          };
+        });
+      }
+    }
+
+    // 🔹 Step 4: Merge user + formatted date + timeAgo
+    const enrichedPosts = posts.map((p) => ({
+      ...p,
+      formattedDate: formatDateTime(p.postedDate), // ✅ new field
+      timeAgo: getTimeAgo(p.postedDate),
+      postedBy: usersMap[p.postedBy] || {
+        userId: p.postedBy,
+        userName: "Unknown User",
+        userImage: "",
+      },
+    }));
+
+    // 🔹 Step 5: Sort by postedDate (latest first)
+    enrichedPosts.sort((a, b) => {
+      const dateA = new Date(a.postedDate?._seconds * 1000 || 0);
+      const dateB = new Date(b.postedDate?._seconds * 1000 || 0);
+      return dateB - dateA;
     });
 
-    const posts = (await Promise.all(postPromises)).filter(Boolean);
-
+    // ✅ Return both timeAgo and formattedDate
     res.json({
       success: true,
-      totalCount: posts.length,
-      posts,
+      totalCount: enrichedPosts.length,
+      posts: enrichedPosts,
     });
   } catch (error) {
     console.error("❌ Error fetching group posts:", error);
-    res.status(500).json({ error: "Failed to fetch group posts" });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch group posts" });
   }
 };
+
+
+
 
 
 // ✅ Fetch single post by ID
@@ -545,6 +634,73 @@ export const joinPublicGroup = async (req, res) => {
   }
 };
 
+export const leaveGroupController = async (req, res) => {
+  try {
+    const { userId, groupId } = req.body;
+    if (!userId || !groupId) {
+      return res.status(400).json({ success: false, message: "Missing userId or groupId" });
+    }
+    const groupRef = db.collection("Groups").doc(groupId);
+    const memberRef = groupRef.collection("members").doc(userId);
+    const userGroupRef = db.collection("UserGroups").doc(userId).collection("Groups").doc(groupId);
+    // :magnifying_glass_right: Check if member exists
+    const memberSnap = await memberRef.get();
+    if (!memberSnap.exists) {
+      return res.status(404).json({
+        success: false,
+        message: "User is not a member of this group",
+      });
+    }
+    const batch = db.batch();
+    // :one: Remove user from group members
+    batch.delete(memberRef);
+    // :two: Remove group reference under UserGroups
+    batch.delete(userGroupRef);
+    // :three: Decrement group members count
+    batch.update(groupRef, {
+      membersCount: admin.firestore.FieldValue.increment(-1),
+    });
+    await batch.commit();
+    console.log(`:white_tick: ${userId} left group ${groupId}`);
+    return res.status(200).json({ success: true, message: "Left group successfully" });
+  } catch (error) {
+    console.error(":x: Error leaving group:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
+export const fetchGroupDetailsById = async (req, res) => {
+  try {
+    const { groupId } = req.params;
+    if (!groupId) {
+      return res.status(400).json({ success: false, message: "Missing groupId" });
+    }
+    const groupRef = db.collection("Groups").doc(groupId);
+    const groupSnap = await groupRef.get();
+    if (!groupSnap.exists) {
+      return res.status(404).json({ success: false, message: "Group not found" });
+    }
+    const groupData = groupSnap.data();
+    // :jigsaw: Format data for frontend
+    const formatted = {
+      groupId: groupSnap.id,
+      groupName: groupData.groupName || "",
+      description: groupData.description || "",
+      country: groupData.country || "",
+      createdBy: groupData.createdBy || "",
+      createdDate: groupData.createdDate || null,
+      visibility: groupData.visibility || "public",
+      joinPolicy: groupData.joinPolicy || "open",
+      membersCount: groupData.membersCount || 0,
+      eventsCount: groupData.eventsCount || 0,
+      groupImageUrl: groupData.groupImageUrl || "",
+      rules: groupData.rules || [],
+    };
+    return res.status(200).json({ success: true, data: formatted });
+  } catch (error) {
+    console.error(":x: Error fetching group details:", error);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+};
 
 
 

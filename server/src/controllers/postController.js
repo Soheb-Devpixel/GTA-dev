@@ -1,6 +1,7 @@
 import * as postService from "../services/postService.js";
 import { db } from "../config/firebase.js";
 
+
 export const getPosts = async (req, res) => {
   const posts = await postService.getAllPosts(req.query);
   res.json(posts);
@@ -11,10 +12,6 @@ export const getPost = async (req, res) => {
   post ? res.json(post) : res.status(404).json({ message: "Post not found" });
 };
 
-export const createPost = async (req, res) => {
-  const result = await postService.createPost(req.body);
-  res.status(201).json(result);
-};
 
 export const updatePost = async (req, res) => {
   const result = await postService.updatePost(req.params.id, req.body);
@@ -26,16 +23,7 @@ export const deletePost = async (req, res) => {
   res.json(result);
 };
 
-// Likes
-export const likePost = async (req, res) => {
-  const result = await postService.likePost(req.params.id, req.body.user_id);
-  res.json(result);
-};
 
-export const unlikePost = async (req, res) => {
-  const result = await postService.unlikePost(req.params.id, req.body.user_id);
-  res.json(result);
-};
 
 // Comments
 export const getComments = async (req, res) => {
@@ -110,4 +98,33 @@ export const loadPostsWithCommentsLikes = async (req, res) => {
     console.error("❌ Error loading posts:", err);
     res.status(500).json({ error: err.message });
   }
+};
+
+
+
+export const createPost = async (req, res) => {
+  try {
+    const result = await postService.createPost(req);
+    res.status(201).json({
+      success: true,
+      message: "Post created successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("❌ Error creating post:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+
+
+// Likes
+export const likePost = async (req, res) => {
+  const result = await postService.likePost(req.params.postId, req.params.userId);
+  res.json(result);
+};
+
+export const unlikePost = async (req, res) => {
+  const result = await postService.unlikePost(req.params.postId, req.params.userId);
+  res.json(result);
 };

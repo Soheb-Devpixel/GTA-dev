@@ -1,6 +1,6 @@
 /* eslint-disable import/no-unresolved */
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet, ScrollView, Alert } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import GroupHeader from "@components/ui/groupHeader";
 import Tabs from "@components/ui/Tabs";
@@ -26,7 +26,7 @@ export default function Group() {
   const [posts, setPosts] = useState<any[]>([]);
   const [membersCount, setMembersCount] = useState<number>(0);
   const [eventsCount, setEventsCount] = useState<number>(0);
-  const [isFav, setIsFav] = useState(false); // ✅ new state for favorite
+  const [isFav, setIsFav] = useState(false);
 
   // 🧩 Fetch group details
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function Group() {
     fetchGroup();
   }, [groupId]);
 
-  // 🧩 Fetch favorite status (only if logged in)
+  // 🧩 Fetch favorite status
   useEffect(() => {
     const fetchFav = async () => {
       if (!user?.uid || !groupId) return;
@@ -73,21 +73,32 @@ export default function Group() {
 
   const handleTabChange = (index: number) => setSelectedTab(index);
 
-  const handleNewPost = (data: any) => {
-    const newPost = {
-      id: Date.now(),
-      authorName: "You",
-      timeAgo: "Just now",
-      text: data.body || data.title,
-      images: data.images,
-      likes: 0,
-      comments: 0,
-    };
-    setPosts((prev) => [newPost, ...prev]);
-    setSelectedTab(0);
+  // ✅ Called when PostModal finishes posting successfully
+  const handleNewPost = (postData: any) => {
+    try {
+      const newPost = {
+        id: Date.now(),
+        authorName: user?.displayName || "You",
+        timeAgo: "Just now",
+        text: postData.body || postData.title,
+        images: postData.images || [],
+        videos: postData.videos || [],
+        likes: 0,
+        comments: 0,
+      };
+
+      // Update local UI (optional optimistic update)
+      setPosts((prev) => [newPost, ...prev]);
+      setSelectedTab(0);
+
+      // Optionally, refresh Activity tab to get latest posts from backend
+      Alert.alert("Success", "Your post was added successfully!");
+    } catch (err) {
+      console.error("❌ Error adding new post:", err);
+      Alert.alert("Error", "Failed to add new post.");
+    }
   };
 
-  // 🌀 Show spinner while loading
   if (loading) return <Spinner fullScreen />;
 
   if (!group) {
@@ -109,8 +120,8 @@ export default function Group() {
           "https://images.unsplash.com/photo-1507525428034-b723cf961d3e"
         }
         groupId={groupId}
-        isFav={isFav} // ✅ actual state from backend
-        showFavorite={!!user} // only show if logged in
+        isFav={isFav}
+        showFavorite={!!user}
       />
 
       {/* 📌 Tabs */}
@@ -136,10 +147,8 @@ export default function Group() {
         visible={showPostModal}
         onClose={() => setShowPostModal(false)}
         groupName={group.groupName}
-        onSubmit={(data) => {
-          handleNewPost(data);
-          setShowPostModal(false);
-        }}
+        groupId={groupId}
+        onSubmit={handleNewPost} // ✅ Simplified: postModal calls backend internally
       />
 
       {/* ➕ Floating Post Button */}

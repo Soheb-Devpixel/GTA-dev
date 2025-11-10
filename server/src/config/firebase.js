@@ -21,6 +21,7 @@ const serviceAccount = {
 if (!admin.apps.length) {
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount),
+    storageBucket: "gta-47389.firebasestorage.app",
   });
 }
 
@@ -28,4 +29,5 @@ if (!admin.apps.length) {
 
 export const db = admin.firestore();
 export const auth = admin.auth();
+export const bucket = admin.storage().bucket();
 export  {admin}  
